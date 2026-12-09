@@ -5,6 +5,8 @@ export const MetaKey = {
   welcomed: 'welcomed',
   lastExportAt: 'lastExportAt',
   backupNudgeSnoozedUntil: 'backupNudgeSnoozedUntil',
+  /** ReminderSettings */
+  reminders: 'reminders',
   /** `milestoneSeen:<runId>` → highest milestone (days) already shown for that run */
   milestoneSeen: (runId: string) => `milestoneSeen:${runId}`,
   /** `weekKept:<runId>:<monday>` → the user chose to keep going after a short week */

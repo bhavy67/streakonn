@@ -9,6 +9,7 @@ import { useMeta } from '../hooks/useData';
 import { useTheme, type ThemePref } from '../hooks/useTheme';
 import { readLock, setLockAfter } from '../lock/pin';
 import { PinSetupSheet, type PinMode } from './PinSetupSheet';
+import { RemindersGroup } from './RemindersGroup';
 import { ConfirmSheet } from '../ui/ConfirmSheet';
 import { Icon } from '../ui/Icon';
 import { showToast } from '../ui/toast';
@@ -85,6 +86,8 @@ export function Settings() {
           The lock keeps the app closed to anyone holding your phone. It doesn't encrypt your data. To hide a streak's name on the home screen, turn on "Private name" when you edit it.
         </p>
       </section>
+
+      <RemindersGroup />
 
       <section className="group">
         <span className="label">Your data</span>

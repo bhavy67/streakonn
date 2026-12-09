@@ -7,10 +7,11 @@ Done in v1.1: 4-digit PIN app lock (web), private names with an alias.
 - Biometric unlock on Android via a Capacitor plugin, alongside the PIN.
 - Neutral app icon and title option, so the home screen never reveals what is tracked.
 - Hide streak content in the Android recent-apps switcher (`FLAG_SECURE`).
-- Notifications that never mention the habit name.
 
 ## Reminders
-- Daily check-in reminder at a chosen time, Android app only, via Capacitor local notifications (no server needed). Candidate for v1.1.
+Done in v1.1 (logic and settings; delivered once the Android app ships): daily check-in reminder and milestone notifications via Capacitor local notifications.
+- Test on real Android phones: exact alarms, battery optimisation, reboot (the plugin reschedules on boot; confirm).
+- Per-streak reminder times (gym in the morning, reading at night), if testers ask.
 - Web reminders are not reliable without a push server; revisit only if a backend is ever added.
 
 ## Habit model

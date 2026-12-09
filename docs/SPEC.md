@@ -134,7 +134,17 @@ A screen reached from Home's top bar, plus a section on each streak's screen.
 - **When slips happen**: slips by weekday and by time of day (night 0–6, morning 6–12, afternoon 12–18, evening 18–24, local time), with a sentence naming the weekday or time only when one clearly leads ("Most slips happen on Fridays in the evening."). Words that appear in two or more slip notes are listed. Shown after 3 slips; filterable by streak.
 - Wording stays neutral: patterns, not blame.
 
-### 4.11 Data, backup and import
+### 4.11 Reminders (v1.1, Android app)
+- Two switches in Settings: **Daily check-in** at a chosen time (default 21:00), and **Milestones**. Both off by default; the phone's permission is asked the first time one is switched on.
+- Delivered as local notifications through Capacitor in the Android app. Nothing is sent from a server. On the website the section only explains that reminders come with the Android app: the web can't fire a notification at a set time without a push server (Notification Triggers never shipped), and StreakOnn has no server.
+- The plan is a pure function (`src/domain/reminders.ts`), re-run on every data or settings change, which cancels and replaces everything scheduled:
+  - Check-in reminders for the next 14 days at the chosen time. Today's is skipped once every running streak has an answer (done or rest). The text never names a streak: "2 streaks are waiting for today's answer."
+  - One notification per running streak at the exact moment it crosses its next milestone, titled "30 days. Still on." with the name shown on Home (so private streaks stay private).
+  - Paused and archived streaks get none.
+- Tapping a notification opens Home (check-in) or the streak (milestone).
+- If the app isn't opened for 14 days, check-in reminders stop. That's deliberate: no endless nagging of someone who has stopped using the app.
+
+### 4.12 Data, backup and import
 - Storage: IndexedDB via Dexie, database `streakonn`, versioned schema with migrations.
 - Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
 - **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`. `schemaVersion` 2 added the v1.1 fields; all are optional, so version 1 files still import.
@@ -143,8 +153,8 @@ A screen reached from Home's top bar, plus a section on each streak's screen.
 - Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
 - **Erase all data**: in Settings, two-step confirm.
 
-### 4.12 Settings
-Theme (System / Light / Dark), Privacy (app lock, lock delay), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
+### 4.13 Settings
+Theme (System / Light / Dark), Privacy (app lock, lock delay), Reminders (Android app), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
 
 ## 5. Screens
 

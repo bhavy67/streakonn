@@ -10,6 +10,7 @@ import { MilestoneWatcher } from './screens/MilestoneWatcher';
 import { StreakDetail } from './screens/StreakDetail';
 import { Welcome } from './screens/Welcome';
 import { Toasts } from './ui/toast';
+import { ReminderSync } from './notify/ReminderSync';
 
 // Settings carries the backup validator (zod); load it only when opened.
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
@@ -44,6 +45,7 @@ export function App() {
         <Route path="*" element={<Home />} />
       </Routes>
       <MilestoneWatcher />
+      <ReminderSync />
       <Toasts />
     </BrowserRouter>
   );

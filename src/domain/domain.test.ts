@@ -5,6 +5,7 @@ import { highestMilestone, isMilestone, milestoneLabel, nextMilestone } from './
 import { activeRun, displayName, isPaused, runDuration, streakStats, validateSlip, validateStart } from './streak';
 import { doneThisWeek, lastWeekShort } from './weeks';
 import { noteWords, slipPatterns, totals } from './insights';
+import { DEFAULT_REMINDERS, planReminders } from './reminders';
 import type { CheckIn, Habit, Run } from './types';
 
 const run = (id: string, startAt: string, endAt: string | null): Run => ({ id, habitId: 'h', startAt, endAt });
@@ -212,5 +213,52 @@ describe('insights', () => {
     expect(t.longestNow?.habit.id).toBe('a');
     expect(t.bestEver?.habit.id).toBe('b');
     expect(t.checkIns).toBe(1);
+  });
+});
+
+describe('reminders', () => {
+  const now = new Date(2026, 11, 9, 12, 0).getTime(); // local noon
+  const habit = (id: string, extra: Partial<Habit> = {}): Habit => ({ id, name: id, kind: 'quit', createdAt: '', order: 1, ...extra });
+  const on = { checkIn: true, time: '21:00', milestones: true };
+
+  it('plans nothing when both are off or nothing is running', () => {
+    const d = [{ habit: habit('a'), runs: [run('1', new Date(2026, 11, 1).toISOString(), null)], checkIns: [] }];
+    expect(planReminders(d, DEFAULT_REMINDERS, now)).toEqual([]);
+    expect(planReminders([], on, now)).toEqual([]);
+  });
+
+  it('reminds daily at the chosen time, counting only unanswered streaks today', () => {
+    const d = [
+      { habit: habit('a'), runs: [run('1', new Date(2026, 11, 1).toISOString(), null)], checkIns: [ci('2026-12-09')] },
+      { habit: habit('b'), runs: [run('2', new Date(2026, 11, 1).toISOString(), null)], checkIns: [] },
+    ];
+    const daily = planReminders(d, { ...on, milestones: false }, now);
+    expect(daily).toHaveLength(14);
+    expect(daily[0]).toMatchObject({ at: new Date(2026, 11, 9, 21, 0), body: "1 streak is waiting for today's answer." });
+    expect(daily[1]!.body).toBe("2 streaks are waiting for today's answer.");
+  });
+
+  it('skips today once the time has passed or every streak is answered', () => {
+    const d = [{ habit: habit('a'), runs: [run('1', new Date(2026, 11, 1).toISOString(), null)], checkIns: [ci('2026-12-09', 'rest')] }];
+    expect(planReminders(d, { ...on, milestones: false }, now)[0]!.at).toEqual(new Date(2026, 11, 10, 21, 0));
+    const late = new Date(2026, 11, 9, 22, 0).getTime();
+    expect(planReminders([{ ...d[0]!, checkIns: [] }], { ...on, milestones: false }, late)[0]!.at).toEqual(new Date(2026, 11, 10, 21, 0));
+  });
+
+  it('schedules the next milestone at the moment it is crossed, with the name shown on Home', () => {
+    const start = new Date(now - 6.5 * DAY);
+    const d = [{ habit: habit('a', { private: true, alias: 'Focus' }), runs: [run('1', start.toISOString(), null)], checkIns: [] }];
+    const [m] = planReminders(d, { ...on, checkIn: false }, now);
+    expect(m).toMatchObject({ title: '7 days. Still on.', body: 'Focus', route: '/s/a' });
+    expect(m!.at.getTime()).toBe(start.getTime() + 7 * DAY);
+  });
+
+  it('leaves paused and archived streaks out', () => {
+    const r = run('1', new Date(2026, 11, 1).toISOString(), null);
+    const d = [
+      { habit: habit('a'), runs: [{ ...r, pauses: [{ start: new Date(2026, 11, 5).toISOString(), end: null }] }], checkIns: [] },
+      { habit: habit('b', { archivedAt: new Date(2026, 11, 6).toISOString() }), runs: [{ ...r, id: '2', habitId: 'b' }], checkIns: [] },
+    ];
+    expect(planReminders(d, on, now)).toEqual([]);
   });
 });
