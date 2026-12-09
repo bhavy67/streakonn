@@ -8,6 +8,8 @@ import { DAY, headline, splitDuration } from '../domain/duration';
 import { milestoneLabel, nextMilestone } from '../domain/milestones';
 import { openPause, runDuration, sortRuns, streakStats } from '../domain/streak';
 import { doneThisWeek } from '../domain/weeks';
+import { MIN_SLIPS, slipPatterns } from '../domain/insights';
+import { SlipPatternsView } from '../ui/SlipPatternsView';
 import { useHabitData, type HabitData } from '../hooks/useData';
 import { useNow } from '../hooks/useNow';
 import { CheckInPanel } from '../ui/CheckInPanel';
@@ -113,6 +115,13 @@ function Detail({ data }: { data: HabitData }) {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {stats.attempts - 1 >= MIN_SLIPS && (
+        <section className="section">
+          <div className="section-head"><h2>When slips happen</h2></div>
+          <SlipPatternsView p={slipPatterns(runs)} />
         </section>
       )}
 

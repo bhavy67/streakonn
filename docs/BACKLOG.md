@@ -19,9 +19,8 @@ Done in v1.1: weekly targets with rest days, pause, archive.
 - Categories or tags.
 
 ## Insight
-- Slip notes summary: common triggers, time of day, day of week.
-- Year view heatmap per habit.
-- Longest streaks across all habits; "total days kept" across everything.
+Done in v1.1: slip patterns (weekday, time of day, words in notes), year grid, totals across streaks.
+- Compare months: check-in rate this month against last.
 
 ## Data
 - Import with merge (today import replaces everything).
@@ -35,7 +34,6 @@ Done in v1.1: weekly targets with rest days, pause, archive.
 - Localisation (Hindi first).
 
 ## Engineering
-- Playwright smoke test of the main flows (create, back-date, check in, slip, export/import) once the UI settles.
 - Android export via Capacitor Filesystem/Share plugins (web download doesn't work in the WebView).
 
 ## Sharing

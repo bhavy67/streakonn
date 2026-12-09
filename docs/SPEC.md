@@ -127,7 +127,14 @@ Invariants:
 - **Share** uses the system share sheet where the browser can share files; **Save image** always works. Nothing is uploaded.
 - The canvas code is lazy-loaded with the sheet.
 
-### 4.10 Data, backup and import
+### 4.10 Insights (v1.1)
+A screen reached from Home's top bar, plus a section on each streak's screen.
+- **Totals**: days kept (all runs of all streaks, paused time left out), streaks running, check-ins; longest running streak and best ever, each linking to its streak.
+- **The last year**: one grid per running streak, a column per week (Monday first), newest on the right, using the same day states as the calendar. Scrolls sideways on phones, starting at today.
+- **When slips happen**: slips by weekday and by time of day (night 0–6, morning 6–12, afternoon 12–18, evening 18–24, local time), with a sentence naming the weekday or time only when one clearly leads ("Most slips happen on Fridays in the evening."). Words that appear in two or more slip notes are listed. Shown after 3 slips; filterable by streak.
+- Wording stays neutral: patterns, not blame.
+
+### 4.11 Data, backup and import
 - Storage: IndexedDB via Dexie, database `streakonn`, versioned schema with migrations.
 - Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
 - **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`. `schemaVersion` 2 added the v1.1 fields; all are optional, so version 1 files still import.
@@ -136,7 +143,7 @@ Invariants:
 - Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
 - **Erase all data**: in Settings, two-step confirm.
 
-### 4.11 Settings
+### 4.12 Settings
 Theme (System / Light / Dark), Privacy (app lock, lock delay), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
 
 ## 5. Screens
@@ -180,7 +187,7 @@ Play Store checklist (when we get there): developer account fee, privacy policy 
 | Dates | date-fns | Tree-shakeable, local calendar maths |
 | PWA | vite-plugin-pwa | Manifest + service worker with precache |
 | Styling | Plain CSS split into tokens / base / components / screens, with custom properties | No runtime cost; themes are a token swap; small enough that modules add only boilerplate |
-| Tests | Vitest, for `src/domain/` only | The time logic is where bugs hide; UI is checked by hand on devices |
+| Tests | Vitest for `src/domain/` and `src/data/`; Playwright smoke tests of the main flows (`npm run e2e`) | The time logic is where bugs hide; the smoke tests catch flows breaking each other. No CI by choice |
 | Android | Capacitor | Same codebase; native local notifications later |
 
 ```

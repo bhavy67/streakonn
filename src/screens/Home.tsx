@@ -1,31 +1,17 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { exportBackup } from '../data/backup';
-import { db } from '../data/db';
 import { MetaKey, setMeta } from '../data/meta';
 import { format } from 'date-fns';
 import { DAY, MINUTE, headline } from '../domain/duration';
 import { activeRun, displayName, runDuration } from '../domain/streak';
 import type { HabitData } from '../hooks/useData';
-import { useMeta } from '../hooks/useData';
+import { useAllHabitData, useMeta } from '../hooks/useData';
 import { useNow } from '../hooks/useNow';
 import { Icon } from '../ui/Icon';
 import { HabitSheet } from './HabitSheet';
 import { SlipSheet } from './SlipSheet';
 import { StreakCard } from './StreakCard';
-
-/** All habits with their runs and check-ins, in home-screen order. */
-function useAllHabitData(): HabitData[] | undefined {
-  return useLiveQuery(async () => {
-    const [habits, runs, checkIns] = await Promise.all([db.habits.orderBy('order').toArray(), db.runs.toArray(), db.checkIns.toArray()]);
-    return habits.map((habit) => ({
-      habit,
-      runs: runs.filter((r) => r.habitId === habit.id),
-      checkIns: checkIns.filter((c) => c.habitId === habit.id),
-    }));
-  }, []);
-}
 
 export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onStartNewHandled?: () => void }) {
   const all = useAllHabitData();
@@ -50,7 +36,10 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
     <main className="page">
       <header className="topbar">
         <div className="wordmark">streakonn <span className="on-dot" aria-hidden="true" /></div>
-        <Link to="/settings" className="icon-btn" aria-label="Settings"><Icon name="settings" /></Link>
+        <nav className="topbar-actions">
+          <Link to="/insights" className="icon-btn" aria-label="Insights"><Icon name="chart" /></Link>
+          <Link to="/settings" className="icon-btn" aria-label="Settings"><Icon name="settings" /></Link>
+        </nav>
       </header>
 
       <BackupNudge habits={all} now={now} />

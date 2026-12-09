@@ -4,7 +4,8 @@ import { DAY, HOUR, MINUTE, SECOND, headline, splitDuration, spokenDuration } fr
 import { highestMilestone, isMilestone, milestoneLabel, nextMilestone } from './milestones';
 import { activeRun, displayName, isPaused, runDuration, streakStats, validateSlip, validateStart } from './streak';
 import { doneThisWeek, lastWeekShort } from './weeks';
-import type { CheckIn, Run } from './types';
+import { noteWords, slipPatterns, totals } from './insights';
+import type { CheckIn, Habit, Run } from './types';
 
 const run = (id: string, startAt: string, endAt: string | null): Run => ({ id, habitId: 'h', startAt, endAt });
 const ci = (date: string, status: CheckIn['status'] = 'done'): CheckIn => ({ id: `h:${date}`, habitId: 'h', date, status, at: date });
@@ -168,5 +169,48 @@ describe('display name', () => {
     expect(displayName({ name: 'Porn' })).toBe('Porn');
     expect(displayName({ name: 'Porn', private: true })).toBe('Private');
     expect(displayName({ name: 'Porn', private: true, alias: ' Focus ' })).toBe('Focus');
+  });
+});
+
+describe('insights', () => {
+  const at = (y: number, m: number, d: number, h: number) => new Date(y, m, d, h).toISOString();
+  const ended = (id: string, endAt: string, note?: string): Run => ({ id, habitId: 'h', startAt: '2026-01-01T00:00:00Z', endAt, note });
+
+  it('groups slips by local weekday and time of day', () => {
+    const p = slipPatterns([
+      ended('a', at(2026, 11, 4, 23)), // Fri evening
+      ended('b', at(2026, 11, 11, 22)), // Fri evening
+      ended('c', at(2026, 11, 6, 2)), // Sun night
+      run('d', '2026-12-07T00:00:00Z', null),
+    ]);
+    expect(p.total).toBe(3);
+    expect(p.byWeekday).toEqual([0, 0, 0, 0, 2, 0, 1]);
+    expect(p.topWeekday).toBe(4);
+    expect(p.byBand).toEqual([1, 0, 0, 2]);
+    expect(p.topBand).toBe(3);
+  });
+  it('names no top when there is a tie', () => {
+    const p = slipPatterns([ended('a', at(2026, 11, 4, 23)), ended('b', at(2026, 11, 5, 9))]);
+    expect(p.topWeekday).toBeNull();
+    expect(p.topBand).toBeNull();
+  });
+  it('finds words that come up in more than one note', () => {
+    expect(noteWords(['Stressed after work', 'work drinks, stressed', 'Late night scrolling', 'WORK again'])).toEqual([
+      { word: 'work', count: 3 },
+      { word: 'stressed', count: 2 },
+    ]);
+  });
+  it('adds up totals across habits and leaves archived ones out of "running"', () => {
+    const now = new Date('2026-12-09T00:00:00Z').getTime();
+    const h = (id: string, archivedAt?: string): Habit => ({ id, name: id, kind: 'quit', createdAt: '', order: 1, ...(archivedAt ? { archivedAt } : {}) });
+    const t = totals([
+      { habit: h('a'), runs: [run('1', '2026-11-29T00:00:00Z', null)], checkIns: [ci('2026-12-01')] },
+      { habit: h('b', '2026-12-01T00:00:00Z'), runs: [{ ...run('2', '2026-10-01T00:00:00Z', null), pauses: [{ start: '2026-11-30T00:00:00Z', end: null }] }], checkIns: [] },
+    ], now);
+    expect(t.daysKept).toBe(10 + 60);
+    expect(t.running).toBe(1);
+    expect(t.longestNow?.habit.id).toBe('a');
+    expect(t.bestEver?.habit.id).toBe('b');
+    expect(t.checkIns).toBe(1);
   });
 });

@@ -13,6 +13,7 @@ import { Toasts } from './ui/toast';
 
 // Settings carries the backup validator (zod); load it only when opened.
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+const Insights = lazy(() => import('./screens/Insights').then((m) => ({ default: m.Insights })));
 
 export function App() {
   useTheme(); // applies the saved theme and follows the system setting
@@ -39,6 +40,7 @@ export function App() {
         <Route path="/" element={<Home startNew={startNew} onStartNewHandled={() => setStartNew(false)} />} />
         <Route path="/s/:id" element={<StreakDetail />} />
         <Route path="/settings" element={<Suspense fallback={null}><Settings /></Suspense>} />
+        <Route path="/insights" element={<Suspense fallback={null}><Insights /></Suspense>} />
         <Route path="*" element={<Home />} />
       </Routes>
       <MilestoneWatcher />

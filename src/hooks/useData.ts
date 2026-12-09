@@ -31,3 +31,16 @@ export function useMeta<T>(key: string): T | undefined | null {
   // null = loaded and absent, undefined = loading
   return useLiveQuery(async () => (await getMeta<T>(key)) ?? null, [key]);
 }
+
+/** All habits with their runs and check-ins, in home-screen order. */
+export function useAllHabitData(): HabitData[] | undefined {
+  return useLiveQuery(async () => {
+    const [habits, runs, checkIns] = await Promise.all([db.habits.orderBy('order').toArray(), db.runs.toArray(), db.checkIns.toArray()]);
+    return habits.map((habit) => ({
+      habit,
+      runs: runs.filter((r) => r.habitId === habit.id),
+      checkIns: checkIns.filter((c) => c.habitId === habit.id),
+    }));
+  }, []);
+}
+
