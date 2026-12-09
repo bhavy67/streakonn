@@ -1,0 +1,169 @@
+# StreakOnn: v1 product spec
+
+Status: draft for review. Owner: Bhavy Ladani.
+
+## 1. What it is
+
+A streak tracker for things you are quitting (sugar, porn, smoking) and things you are building (gym, reading, waking early). Each streak is a live counter that runs from the moment you started, can be started from a date in the past, and can be kept honest with a daily yes/no check-in.
+
+No account, no backend. Everything stays on the device.
+
+**Positioning line:** "Keep it on." **Store title:** "StreakOnn: Streak & Day Counter".
+
+## 2. Principles
+
+1. **One model for every habit.** Quit and build habits behave the same; only the wording differs.
+2. **History is never deleted by a slip.** A slip ends a run and starts the next one. Best streak, total days and past runs stay.
+3. **No shame.** Neutral colours and kind words on slips. No red, no "failed".
+4. **Time is derived, never counted.** The app stores when a run started; everything on screen is calculated from that and the current time. Closing the app for a week changes nothing.
+5. **The user's data is precious.** Losing a 200-day streak is the worst bug this app can have. Storage, backup and import get the same care as features.
+
+## 3. Concepts and data model
+
+```ts
+type HabitKind = 'quit' | 'build';           // affects wording only
+
+interface Habit {
+  id: string;                // uuid
+  name: string;              // "Sugar", "Gym"
+  kind: HabitKind;
+  createdAt: string;         // ISO instant
+  order: number;             // position on home screen
+}
+
+interface Run {                // one unbroken stretch
+  id: string;
+  habitId: string;
+  startAt: string;           // ISO instant, may be in the past
+  endAt: string | null;      // null = the active run
+  note?: string;             // optional, written when the run ended ("stress at work")
+}
+
+interface CheckIn {            // one per habit per local calendar day
+  habitId: string;
+  date: string;              // 'YYYY-MM-DD' in the device's local time zone
+  status: 'done';            // v1 stores only "done"; a "no" is recorded as a slip (ends the run)
+  at: string;                // ISO instant it was recorded
+}
+```
+
+Invariants:
+- A habit has exactly one active run (`endAt === null`).
+- Runs of a habit never overlap. A new run starts at the exact instant the previous one ended.
+- `startAt` is never in the future.
+
+### Derived values (all pure functions in `src/domain/`)
+
+| Value | Definition |
+|---|---|
+| Current streak | `now − activeRun.startAt`, shown as `12d 04:31:09` and as "12 days" |
+| Best streak | Longest run of the habit, the active one included |
+| Total time kept | Sum of all run durations |
+| Attempts | Number of runs |
+| Check-in rate | Days checked "done" ÷ calendar days since the habit's first run started |
+
+"Days" in the live counter are elapsed 24-hour periods (real time). Calendar views use local calendar dates. These differ across daylight-saving changes and that is intended: the counter measures time, the calendar measures days.
+
+## 4. Behaviour
+
+### 4.1 Create a streak
+- Name (required, max 40 characters). Quick picks: Sugar, Porn, Smoking, Alcohol, Social media (quit); Gym, Reading, Wake up early, Meditation, Walk (build). Picking one sets the name and kind; both are editable.
+- Kind: "Quitting something" / "Building something".
+- Start: **Now** (default) or **Earlier** with a date and time picker (time defaults to 00:00 of the picked date; can't pick the future).
+- If started earlier: "Count past days as checked in" (default on). Creates `done` check-ins for every past calendar day of the run.
+
+### 4.2 Daily check-in
+- Each streak shows today's question until answered:
+  - quit: "Stayed off it today?" with **Yes** / **I slipped**
+  - build: "Did it today?" with **Done** / **Missed**
+- **Yes / Done** stores a check-in for today. It can be undone the same day.
+- **I slipped / Missed** opens the slip flow (4.3).
+- Unanswered days do nothing. The streak is never broken automatically: there is no server or reliable background job to do it, and silently breaking a streak is the fastest way to lose trust.
+- Past days since the active run started can be toggled between done and blank from the calendar. A past slip is recorded through the slip flow with an earlier time, not from the calendar.
+
+### 4.3 Slip
+1. "Start again from now?" with a time field defaulting to now; can be moved earlier, but not before the active run's start.
+2. Optional one-line note: "What happened?" (placeholder, not required).
+3. Confirm: active run gets `endAt = T`, a new run starts at `T`. Check-ins after `T` stay and belong to the new run.
+4. Screen shows the result kindly: "Back on. Your best is still 47 days."
+
+### 4.4 Edit and delete
+- Rename, change kind, reorder.
+- Edit the active run's start time (fix a wrong date). Must stay after the previous run's end and not in the future.
+- Delete a habit: a two-step confirm dialog naming the habit; deletes its runs and check-ins permanently. (Archive is in the backlog.)
+
+### 4.5 Milestones
+1, 3, 7, 14, 21, 30, 60, 90, 180, 365 days, then every 365. Shown once per run when crossed: on screen if the app is open, otherwise on next open. Quiet acknowledgement (see DESIGN.md), no confetti.
+
+### 4.6 Data, backup and import
+- Storage: IndexedDB via Dexie, database `streakonn`, versioned schema with migrations.
+- Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
+- **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`.
+- **Import**: validates the file (zod), shows what it contains ("3 streaks, 412 check-ins"), then replaces all current data after confirmation. Merge is in the backlog.
+- **Backup nudge**: if there is at least one streak and no export in 30 days, a dismissible line on Home: "Last backup: never. Export a copy." Dismiss snoozes 30 days.
+- **Erase all data**: in Settings, two-step confirm.
+
+### 4.7 Settings
+Theme (System / Light / Dark), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
+
+## 5. Screens
+
+1. **Welcome** (first run only): one screen. Title, the line "Nothing leaves your device", button "Start your first streak".
+2. **Home**: list of streak cards. Each card: name, live counter, ON indicator, last 7 days as dots, today's check-in buttons. Empty state invites the first streak. Floating "New streak" action (mobile: bottom-right; desktop: top bar).
+3. **Streak detail**: big counter, today's check-in, stats row (current, best, total, attempts), calendar (month grid, swipe between months), past runs list with notes, "I slipped" action, edit menu.
+4. **New / edit streak**: bottom sheet on mobile, dialog on desktop.
+5. **Slip flow**: sheet with time, note, confirm.
+6. **Settings**.
+
+## 6. Platforms and release
+
+- **Web first** as an installable offline PWA (service worker precaches the app shell; works with no network after first load). Hosted on Vercel.
+- **Android** by wrapping the same build with Capacitor, published on Google Play.
+- iOS: not planned for v1; the PWA works on iPhone via "Add to Home Screen".
+
+Release plan:
+1. Build v1 web. Share the link with a few friends for a quick round of fixes (about a week).
+2. Capacitor Android build. Google Play requires new personal developer accounts to run a **closed test with at least 12 testers opted in continuously for 14 days** before applying for production. Use your friends as these testers so the two test rounds become one.
+3. Production release on Play.
+
+Play Store checklist (when we get there): developer account fee, privacy policy URL (states that the app collects no data), Data safety form ("no data collected"), app icon 512px, feature graphic 1024x500, phone screenshots, content rating questionnaire. Porn as a quick-pick label may affect the content rating; consider "Adult content" as the visible quick-pick label.
+
+## 7. Non-functional requirements
+
+- Works offline after the first load. No network calls with user data, ever.
+- Initial JS under 150 KB gzipped. Home interactive under 2 s on a mid-range Android phone.
+- Counter ticks once per second, aligned to the second boundary; ticking stops when the tab is hidden and re-syncs on `visibilitychange`.
+- Accessibility: WCAG AA contrast; counters expose a readable label ("12 days, 4 hours") but are not `aria-live` (a ticking live region is noise); full keyboard use; `prefers-reduced-motion` respected.
+- Layout works from 320 px wide to desktop, light and dark, no horizontal scroll.
+
+## 8. Technical approach
+
+| Concern | Choice | Why |
+|---|---|---|
+| UI | React + TypeScript + Vite | Known stack, fast builds, Capacitor-friendly |
+| Routing | React Router | Three or four routes; nothing heavier needed |
+| Storage | Dexie (IndexedDB) + `dexie-react-hooks` | Async, durable, larger quota than localStorage, live queries re-render on change |
+| Validation | zod | Import files are untrusted input |
+| Dates | date-fns | Tree-shakeable, local calendar maths |
+| PWA | vite-plugin-pwa | Manifest + service worker with precache |
+| Styling | CSS Modules + CSS custom properties (tokens) | No runtime cost; themes are a token swap |
+| Tests | Vitest, for `src/domain/` only | The time logic is where bugs hide; UI is checked by hand on devices |
+| Android | Capacitor | Same codebase; native local notifications later |
+
+```
+src/
+  domain/     pure logic: runs, streak maths, milestones, dates (+ tests)
+  data/       Dexie schema, repositories, backup import/export
+  ui/         shared components (Counter, Sheet, DayDots, Calendar)
+  screens/    Home, StreakDetail, Settings, Welcome
+  styles/     tokens.css, global.css
+```
+
+## 9. Out of scope for v1
+
+See `BACKLOG.md`. Notably: privacy lock, reminders, sync, counts/targets, rest days, widgets, archive, merge import.
+
+## 10. Open questions
+
+1. Build habits with rest days (gym 5x a week) break the streak on a "Missed". v1 accepts this; weekly targets are in the backlog. Confirm.
+2. Show the quick-pick "Porn" as is, or as "Adult content" for the store's content rating?
