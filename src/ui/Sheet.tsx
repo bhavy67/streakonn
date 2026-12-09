@@ -7,6 +7,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
  */
 export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // The dialog's close event also fires when we close it because `open` turned false
+  // (for example, going from the menu to another sheet). Only report closes the user made.
+  const openRef = useRef(open);
+  openRef.current = open;
 
   useEffect(() => {
     const d = ref.current;
@@ -20,7 +24,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
       ref={ref}
       className="sheet"
       aria-label={label}
-      onClose={onClose}
+      onClose={() => { if (openRef.current) onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
     >
       {open && (
