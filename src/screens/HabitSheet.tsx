@@ -1,6 +1,7 @@
 import { startOfDay, subDays } from 'date-fns';
 import { useState } from 'react';
 import { kindCopy, quickPicks, targetLabel } from '../copy';
+import { cleanGoal, formatGoal } from '../domain/amounts';
 import { SPECIES } from '../domain/pets';
 import { ActionError, createHabit, editStart, updateHabit } from '../data/actions';
 import { headline } from '../domain/duration';
@@ -39,10 +40,15 @@ function HabitForm(props: Props) {
   const [hidden, setHidden] = useState(Boolean(editing?.habit.private));
   const [alias, setAlias] = useState(editing?.habit.alias ?? '');
   const [pet, setPet] = useState<PetSpecies>(() => editing?.habit.pet ?? SPECIES[Math.floor(Math.random() * SPECIES.length)]!);
+  const [goalOn, setGoalOn] = useState(Boolean(editing?.habit.goal));
+  const [goalAmount, setGoalAmount] = useState(editing?.habit.goal ? String(editing.habit.goal.amount) : '');
+  const [goalUnit, setGoalUnit] = useState(editing?.habit.goal?.unit ?? '');
   const [more, setMore] = useState(Boolean(editing));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const goal = kind === 'build' && goalOn ? cleanGoal('build', { amount: Number(goalAmount), unit: goalUnit }) : undefined;
+  const goalError = kind === 'build' && goalOn && !goal ? 'Enter an amount and what it counts, like 20 pages.' : null;
   const picked = quickPicks.some((q) => q.name === name && q.kind === kind);
   const now = Date.now();
   const start = earlier ? fromLocalInput(startInput) : new Date(now);
@@ -52,16 +58,17 @@ function HabitForm(props: Props) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (startError) return setError(startError);
+    if (goalError) return setError(goalError);
     setBusy(true);
     setError(null);
     try {
       if (props.mode === 'new') {
-        const id = await createHabit({ name, kind, weeklyTarget: target, pet, startAt: start, backfill: earlier && backfill });
+        const id = await createHabit({ name, kind, weeklyTarget: target, goal, pet, startAt: start, backfill: earlier && backfill });
         if (hidden) await updateHabit(id, { private: true, alias });
         props.onClose();
         props.onCreated(id);
       } else {
-        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target, private: hidden, alias, pet });
+        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target, goal, private: hidden, alias, pet });
         // Compare the inputs, not instants: the input drops seconds and would shift an untouched start.
         if (active && startInput !== initialStart) {
           await editStart(props.data.habit.id, start);
@@ -86,7 +93,7 @@ function HabitForm(props: Props) {
       {props.mode === 'new' && (
         <div className="chips" role="group" aria-label="Ideas">
           {quickPicks.map((p) => (
-            <button key={p.name} type="button" className="chip" aria-pressed={name === p.name} onClick={() => { setName(p.name); setKind(p.kind); if (p.kind === 'quit') setTarget(undefined); }}>{p.name}</button>
+            <button key={p.name} type="button" className="chip" aria-pressed={name === p.name} onClick={() => { setName(p.name); setKind(p.kind); if (p.kind === 'quit') setTarget(undefined); setGoalOn(Boolean(p.goal)); setGoalAmount(p.goal ? String(p.goal.amount) : ''); setGoalUnit(p.goal?.unit ?? ''); }}>{p.name}</button>
           ))}
         </div>
       )}
@@ -106,6 +113,8 @@ function HabitForm(props: Props) {
 
       <span className="label section-label">Your pet</span>
       <PetPicker value={pet} onChange={setPet} />
+
+      {props.mode === 'new' && !more && goal && <p className="field-hint">Goal: {formatGoal(goal)} a day.</p>}
 
       {props.mode === 'new' && (
         <button type="button" className="more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -145,6 +154,31 @@ function HabitForm(props: Props) {
         </>
       )}
 
+      {kind === 'build' && (
+        <>
+          <span className="label section-label">How much</span>
+          <div className="seg" role="group" aria-label="How much">
+            <button type="button" aria-pressed={!goalOn} onClick={() => setGoalOn(false)}>Yes or no</button>
+            <button type="button" aria-pressed={goalOn} onClick={() => setGoalOn(true)}>An amount</button>
+          </div>
+          {goalOn && (
+            <>
+              <div className="goal-fields">
+                <label className="field">
+                  <span className="label">Amount a day</span>
+                  <input value={goalAmount} onChange={(e) => setGoalAmount(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="20" autoComplete="off" />
+                </label>
+                <label className="field">
+                  <span className="label">Of what</span>
+                  <input value={goalUnit} onChange={(e) => setGoalUnit(e.target.value)} maxLength={16} placeholder="pages" autoComplete="off" />
+                </label>
+              </div>
+              <p className="field-hint">A day counts once you reach it. Log a little at a time.</p>
+            </>
+          )}
+        </>
+      )}
+
       <span className="label section-label">{props.mode === 'new' ? 'Started' : 'Current stretch started'}</span>
       {props.mode === 'new' && (
         <div className="seg" role="group" aria-label="Start time">
@@ -172,7 +206,7 @@ function HabitForm(props: Props) {
       </>}
 
       {error && <p className="field-error">{error}</p>}
-      <button className="btn btn-ink btn-block" disabled={busy || !name.trim() || Boolean(startError)} style={{ marginTop: 8 }}>
+      <button className="btn btn-ink btn-block" disabled={busy || !name.trim() || Boolean(startError) || Boolean(goalError)} style={{ marginTop: 8 }}>
         {submitLabel}
       </button>
     </form>

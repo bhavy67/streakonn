@@ -1,7 +1,8 @@
 import { subDays } from 'date-fns';
+import { cleanAmount, cleanGoal, statusFor } from '../domain/amounts';
 import { dateKeysBetween, toDateKey, type DateKey } from '../domain/dates';
 import { activeRun, openPause, validateSlip, validateStart } from '../domain/streak';
-import type { CheckIn, Habit, HabitKind, PetSpecies, Run } from '../domain/types';
+import type { CheckIn, Goal, Habit, HabitKind, PetSpecies, Run } from '../domain/types';
 import { db } from './db';
 
 const uid = () => crypto.randomUUID();
@@ -26,6 +27,8 @@ export interface NewHabit {
   weeklyTarget?: number;
   /** Companion species; absent = picked from the habit id. */
   pet?: PetSpecies;
+  /** Build habits only: a day is done once this amount is logged. */
+  goal?: Goal;
   startAt: Date;
   /** Mark every calendar day before today, since the start, as checked in. */
   backfill: boolean;
@@ -44,6 +47,8 @@ export async function createHabit(input: NewHabit, now = new Date()): Promise<st
     const target = cleanTarget(input.kind, input.weeklyTarget);
     if (target) habit.weeklyTarget = target;
     if (input.pet) habit.pet = input.pet;
+    const goal = cleanGoal(input.kind, input.goal);
+    if (goal) habit.goal = goal;
     const run: Run = { id: uid(), habitId, startAt: input.startAt.toISOString(), endAt: null };
     await db.habits.add(habit);
     await db.runs.add(run);
@@ -52,7 +57,7 @@ export async function createHabit(input: NewHabit, now = new Date()): Promise<st
       if (input.startAt <= yesterday) {
         const at = now.toISOString();
         const rows: CheckIn[] = dateKeysBetween(input.startAt, yesterday).map((date) => ({
-          id: checkInId(habitId, date), habitId, date, status: 'done', at,
+          id: checkInId(habitId, date), habitId, date, status: 'done', at, ...(goal ? { amount: goal.amount } : {}),
         }));
         await db.checkIns.bulkPut(rows);
       }
@@ -69,7 +74,7 @@ function cleanTarget(kind: HabitKind, target: number | undefined): number | unde
   return n >= 1 && n <= 6 ? n : undefined;
 }
 
-export type HabitPatch = Partial<Pick<Habit, 'name' | 'kind' | 'weeklyTarget' | 'private' | 'alias' | 'pet'>>;
+export type HabitPatch = Partial<Pick<Habit, 'name' | 'kind' | 'weeklyTarget' | 'private' | 'alias' | 'pet' | 'goal'>>;
 
 /** Updates editable fields. A field set to undefined is removed. */
 export async function updateHabit(id: string, patch: HabitPatch): Promise<void> {
@@ -87,6 +92,32 @@ export async function updateHabit(id: string, patch: HabitPatch): Promise<void> 
     else delete h.alias;
     if (!h.private) delete h.private;
     if (h.pet === undefined) delete h.pet;
+    const goal = cleanGoal(h.kind, h.goal);
+    if (goal) h.goal = goal;
+    else delete h.goal;
+  });
+  await reviewToday(id);
+}
+
+/**
+ * After the goal changes: no goal means no partial amounts, and today is judged against the new goal.
+ * Days before today keep what they were; history isn't rewritten.
+ */
+async function reviewToday(habitId: string, now = new Date()): Promise<void> {
+  const habit = await db.habits.get(habitId);
+  if (!habit) return;
+  const today = toDateKey(now);
+  await db.transaction('rw', db.checkIns, async () => {
+    const rows = await db.checkIns.where('habitId').equals(habitId).toArray();
+    for (const c of rows) {
+      if (!habit.goal) {
+        if (c.status === 'partial') await db.checkIns.delete(c.id);
+        else if (c.amount !== undefined) await db.checkIns.put({ ...c, amount: undefined });
+      } else if (c.date === today && c.amount !== undefined) {
+        const status = statusFor(habit.goal, c.amount);
+        if (status && status !== c.status) await db.checkIns.put({ ...c, status });
+      }
+    }
   });
 }
 
@@ -142,10 +173,25 @@ export async function moveHabit(id: string, direction: -1 | 1): Promise<void> {
   });
 }
 
-/** Mark a day as done, or as a planned rest day. Only today or earlier. */
+/** Mark a day as done, or as a planned rest day. Only today or earlier. For a habit with a goal, done means the goal reached. */
 export async function checkIn(habitId: string, date: DateKey, now = new Date(), status: CheckIn['status'] = 'done'): Promise<void> {
   if (date > toDateKey(now)) throw new ActionError("You can't check in for a future day.");
-  await db.checkIns.put({ id: checkInId(habitId, date), habitId, date, status, at: now.toISOString() });
+  const goal = status === 'done' ? (await db.habits.get(habitId))?.goal : undefined;
+  const row: CheckIn = { id: checkInId(habitId, date), habitId, date, status, at: now.toISOString() };
+  if (goal) row.amount = Math.max(goal.amount, (await db.checkIns.get(row.id))?.amount ?? 0);
+  await db.checkIns.put(row);
+}
+
+/** Sets the amount logged for a day. Reaching the goal makes the day done; zero clears it. */
+export async function logAmount(habitId: string, date: DateKey, amount: number, now = new Date()): Promise<void> {
+  if (date > toDateKey(now)) throw new ActionError("You can't log for a future day.");
+  const goal = (await db.habits.get(habitId))?.goal;
+  if (!goal) throw new ActionError('This streak has no goal.');
+  const value = cleanAmount(amount);
+  const status = statusFor(goal, value);
+  const id = checkInId(habitId, date);
+  if (!status) return void (await db.checkIns.delete(id));
+  await db.checkIns.put({ id, habitId, date, status, amount: value, at: now.toISOString() });
 }
 
 export async function clearCheckIn(habitId: string, date: DateKey): Promise<void> {

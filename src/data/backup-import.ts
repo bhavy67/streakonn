@@ -20,6 +20,7 @@ const BackupSchema = z.object({
     private: z.boolean().optional(),
     alias: z.string().max(40).optional(),
     pet: z.enum(['chick', 'frog', 'mochi', 'sprout']).optional(),
+    goal: z.object({ amount: z.number().int().min(1).max(10000), unit: z.string().min(1).max(16) }).optional(),
   })),
   runs: z.array(z.object({
     id: z.string().min(1),
@@ -34,7 +35,8 @@ const BackupSchema = z.object({
     id: z.string().min(1),
     habitId: z.string().min(1),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    status: z.enum(['done', 'rest']),
+    status: z.enum(['done', 'rest', 'partial']),
+    amount: z.number().int().min(0).max(100000).optional(),
     at: iso,
   })),
 });

@@ -232,3 +232,15 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .pet-steps { display: grid; grid-template-columns: repeat(21, 1fr); gap: 3px; margin-top: 12px; }
 .pet-steps span { height: 5px; border-radius: 3px; background: var(--surface-2); }
 .pet-steps span.on { background: var(--ink); }
+
+/* ---------- Amounts ---------- */
+.goal-fields { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.checkin-side { display: flex; gap: 14px; align-items: center; }
+.amount-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.amount-head .checkin-q { margin-bottom: 8px; }
+.amount-now { font: 500 14px/1.2 var(--mono); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; white-space: nowrap; }
+.amount-bar { height: 8px; border-radius: 4px; background: var(--surface-2); margin-bottom: 12px; overflow: hidden; }
+.amount-bar span { display: block; height: 100%; background: var(--ink); border-radius: 4px; transition: width 240ms var(--ease); }
+.day.is-partial { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.day.is-partial::before { content: ''; position: absolute; left: 22%; right: 22%; top: 22%; bottom: 22%; border-radius: 50%; background: var(--ink); opacity: 0.55; }
+.amount-line { margin: 0 0 20px; color: var(--ink-2); font-size: 14px; }

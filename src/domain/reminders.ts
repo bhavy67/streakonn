@@ -52,7 +52,7 @@ export function planReminders(
       at.setHours(h ?? 21, m ?? 0, 0, 0);
       if (at.getTime() <= now) continue;
       // Today, only streaks not answered yet; later days, all of them.
-      const waiting = d === 0 ? running.filter((x) => !x.checkIns.some((c) => c.date === today)).length : running.length;
+      const waiting = d === 0 ? running.filter((x) => !x.checkIns.some((c) => c.date === today && c.status !== 'partial')).length : running.length;
       if (!waiting) continue;
       out.push({
         id: CHECK_IN_ID + d,

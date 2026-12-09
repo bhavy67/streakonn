@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { archiveHabit, checkIn, createHabit, deleteHabit, editStart, pauseHabit, restoreHabit, resumeHabit, renamePet, savePetNames, slip, updateHabit } from './actions';
+import { archiveHabit, checkIn, createHabit, deleteHabit, editStart, pauseHabit, logAmount, restoreHabit, resumeHabit, renamePet, savePetNames, slip, updateHabit } from './actions';
 import { buildBackup } from './backup';
 import { parseBackup, restoreBackup } from './backup-import';
 import { db } from './db';
+import { addDays } from 'date-fns';
+import { toDateKey } from '../domain/dates';
 
 const now = new Date(2026, 11, 9, 12, 0); // 9 Dec 2026, local noon
 
@@ -221,5 +223,75 @@ describe('generated pet names', () => {
     await renamePet(run.id, 1, 'Biscuit');
     await savePetNames([{ runId: run.id, chapter: 1, name: 'Other' }, { runId: run.id, chapter: 2, name: 'Pip' }]);
     expect((await db.runs.get(run.id))?.petNames).toEqual({ '1': 'Biscuit', '2': 'Pip' });
+  });
+});
+
+describe('counts and amounts', () => {
+  const today = toDateKey(now);
+  const make = (goal = { amount: 8, unit: 'glasses' }) => createHabit({ name: 'Water', kind: 'build', goal, startAt: now, backfill: false }, now);
+
+  it('stores a goal only on a build habit', async () => {
+    const id = await make();
+    expect((await db.habits.get(id))?.goal).toEqual({ amount: 8, unit: 'glasses' });
+    const q = await createHabit({ name: 'Sugar', kind: 'quit', goal: { amount: 3, unit: 'x' }, startAt: now, backfill: false }, now);
+    expect((await db.habits.get(q))?.goal).toBeUndefined();
+  });
+  it('logs partial progress, then done at the goal, then clears at zero', async () => {
+    const id = await make();
+    await logAmount(id, today, 3, now);
+    expect(await db.checkIns.get(`${id}:${today}`)).toMatchObject({ status: 'partial', amount: 3 });
+    await logAmount(id, today, 8, now);
+    expect(await db.checkIns.get(`${id}:${today}`)).toMatchObject({ status: 'done', amount: 8 });
+    await logAmount(id, today, 11, now);
+    expect(await db.checkIns.get(`${id}:${today}`)).toMatchObject({ status: 'done', amount: 11 });
+    await logAmount(id, today, 0, now);
+    expect(await db.checkIns.get(`${id}:${today}`)).toBeUndefined();
+  });
+  it('refuses a future day, and a habit without a goal', async () => {
+    const id = await make();
+    await expect(logAmount(id, toDateKey(addDays(now, 1)), 2, now)).rejects.toThrow();
+    const plain = await createHabit({ name: 'Gym', kind: 'build', startAt: now, backfill: false }, now);
+    await expect(logAmount(plain, today, 2, now)).rejects.toThrow('no goal');
+  });
+  it('"done" with one tap logs the goal and keeps a larger amount', async () => {
+    const id = await make();
+    await checkIn(id, today, now);
+    expect((await db.checkIns.get(`${id}:${today}`))?.amount).toBe(8);
+    await logAmount(id, today, 12, now);
+    await checkIn(id, today, now);
+    expect((await db.checkIns.get(`${id}:${today}`))?.amount).toBe(12);
+  });
+  it('backfilled days carry the goal amount', async () => {
+    const id = await createHabit({ name: 'Water', kind: 'build', goal: { amount: 8, unit: 'glasses' }, startAt: new Date(2026, 11, 6, 8), backfill: true }, now);
+    const rows = await db.checkIns.where('habitId').equals(id).toArray();
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.status === 'done' && r.amount === 8)).toBe(true);
+  });
+  it('lowering the goal finishes today; removing it drops partial amounts; past days are left alone', async () => {
+    const id = await make();
+    const yesterday = toDateKey(addDays(now, -1));
+    await db.checkIns.put({ id: `${id}:${yesterday}`, habitId: id, date: yesterday, status: 'done', amount: 8, at: now.toISOString() });
+    await logAmount(id, today, 5, now);
+    await updateHabit(id, { goal: { amount: 4, unit: 'glasses' } });
+    expect((await db.checkIns.get(`${id}:${today}`))?.status).toBe('done');
+    expect((await db.checkIns.get(`${id}:${yesterday}`))?.status).toBe('done');
+    await updateHabit(id, { goal: { amount: 20, unit: 'glasses' } });
+    expect((await db.checkIns.get(`${id}:${today}`))?.status).toBe('partial');
+    expect((await db.checkIns.get(`${id}:${yesterday}`))?.status).toBe('done');
+    await updateHabit(id, { goal: undefined });
+    expect(await db.checkIns.get(`${id}:${today}`)).toBeUndefined();
+    expect((await db.checkIns.get(`${id}:${yesterday}`))?.status).toBe('done');
+    expect((await db.habits.get(id))?.goal).toBeUndefined();
+  });
+  it('survives a backup, and an old backup still imports', async () => {
+    const id = await make();
+    await logAmount(id, today, 3, now);
+    const parsed = parseBackup(JSON.stringify(await buildBackup()));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.backup.checkIns.find((c) => c.status === 'partial')?.amount).toBe(3);
+    const v3 = { app: 'streakonn', schemaVersion: 3, exportedAt: now.toISOString(), habits: [{ id: 'h', name: 'Old', kind: 'quit', createdAt: now.toISOString(), order: 1 }], runs: [{ id: 'r', habitId: 'h', startAt: now.toISOString(), endAt: null }], checkIns: [] };
+    expect(parseBackup(JSON.stringify(v3)).ok).toBe(true);
+    const bad = { ...v3, habits: [{ ...v3.habits[0], goal: { amount: 0, unit: 'x' } }] };
+    expect(parseBackup(JSON.stringify(bad)).ok).toBe(false);
   });
 });

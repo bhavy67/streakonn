@@ -24,7 +24,8 @@ Done in v1.1 (logic and settings; delivered once the Android app ships): daily c
 
 ## Habit model
 Done in v1.1: weekly targets with rest days, pause, archive.
-- Counts and amounts ("read 20 pages", "8 glasses of water").
+Done in v0.4: counts and amounts ("read 20 pages", "8 glasses of water").
+- Amounts: unit-aware weekly totals and a chart of the amount per day.
 - Categories or tags.
 
 ## Insight

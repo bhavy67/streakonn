@@ -30,6 +30,7 @@ interface Habit {
   createdAt: string;         // ISO instant
   order: number;             // position on home screen
   weeklyTarget?: number;     // build only: 1–6 times a week; absent = every day
+  goal?: { amount: number; unit: string }; // build only: whole 1–10000 and a unit of up to 16 characters; absent = yes or no
   archivedAt?: string;       // archived: hidden from Home and paused
   private?: boolean;         // show alias (or "Private") on Home and in notifications
   alias?: string;
@@ -229,3 +230,14 @@ See `BACKLOG.md`. Notably: reminders, sync, counts and amounts, widgets, merge i
 ## Pets (v2)
 
 Every 21 counted days of a run is one pet: released if it gets there, lost if the run ends first. All derived from runs, nothing counted. Rules, wording and phases are in `docs/PLAN-v2.md`; the logic is `src/domain/pets.ts`. Backup schema is 3; older files still import.
+
+## Counts and amounts (v0.4)
+
+A build habit can have a daily goal, such as 20 pages or 8 glasses. Quit habits cannot.
+
+- A check-in gets an optional `amount`, and its status can now be `partial`. `done` means the goal was reached. `partial` means something was logged but the day is still open.
+- A partial day is not a check-in. It does not count toward weekly targets, totals or the check-in rate, and the pet stays hungry until the goal is reached.
+- The "+" button adds a step: 1 for goals up to 12, 5 up to 60, 10 up to 300, 50 up to 1000, 500 above. Tapping the amount opens a sheet to type an exact number or say the goal is reached.
+- Tapping "Done" on a day of a goal habit sets the amount to the goal. Changing the goal re-judges only today. Past days keep what was logged. Removing the goal turns partial days into blank days.
+- The calendar shows a partial day as a ring with a smaller dot. Tapping it marks the day done.
+- Backup schema version 4. Older files import unchanged.

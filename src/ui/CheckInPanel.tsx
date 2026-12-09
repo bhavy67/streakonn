@@ -1,8 +1,11 @@
 import { format } from 'date-fns';
 import { checkInCopy, petAtRisk } from '../copy';
-import { checkIn, clearCheckIn, restoreHabit, resumeHabit, slip } from '../data/actions';
+import { checkIn, clearCheckIn, logAmount, restoreHabit, resumeHabit, slip } from '../data/actions';
+import { formatAmount, stepFor } from '../domain/amounts';
+import { AmountSheet } from '../screens/AmountSheet';
 import { MetaKey, setMeta } from '../data/meta';
 import { petLostBySlip } from '../domain/pets';
+import { useState } from 'react';
 import { activeRun, displayName, openPause } from '../domain/streak';
 import { announce } from '../pets/moments';
 import { lastWeekShort } from '../domain/weeks';
@@ -23,6 +26,9 @@ export function CheckInPanel({ data, model, now, onSlip }: {
   const active = activeRun(runs);
   const pause = openPause(active);
   const today = model.todayKey;
+  const goal = habit.goal;
+  const [typing, setTyping] = useState(false);
+  const logged = model.amount.get(today) ?? 0;
 
   if (habit.archivedAt) {
     return (
@@ -52,10 +58,25 @@ export function CheckInPanel({ data, model, now, onSlip }: {
       {model.done.has(today) || model.rest.has(today) ? (
         <div className="checkin-done">
           {model.done.has(today)
-            ? <b><span className="check-badge"><Icon name="check" size={13} stroke={2.6} /></span>Checked in today</b>
+            ? <b><span className="check-badge"><Icon name="check" size={13} stroke={2.6} /></span>{goal ? `Done · ${formatAmount(logged, goal)}` : 'Checked in today'}</b>
             : <b><span className="rest-badge" aria-hidden="true" />Rest day today</b>}
-          <button className="link-btn" onClick={() => clearCheckIn(habit.id, today)}>Undo</button>
+          <span className="checkin-side">
+            {goal && model.done.has(today) && <button className="link-btn" onClick={() => setTyping(true)}>Change</button>}
+            <button className="link-btn" onClick={() => clearCheckIn(habit.id, today)}>Undo</button>
+          </span>
         </div>
+      ) : goal ? (
+        <>
+          <div className="amount-head">
+            <p className="checkin-q">{c.question}</p>
+            <button className="amount-now" onClick={() => setTyping(true)} aria-label={`Logged ${formatAmount(logged, goal)}. Change`}>{formatAmount(logged, goal)}</button>
+          </div>
+          <div className="amount-bar" role="img" aria-label={`${Math.min(100, Math.round((logged / goal.amount) * 100))}% of today's goal`}><span style={{ width: `${Math.min(100, (logged / goal.amount) * 100)}%` }} /></div>
+          <div className="checkin-btns">
+            <button className="btn btn-primary" onClick={() => logAmount(habit.id, today, logged + stepFor(goal.amount))}>+ {stepFor(goal.amount)}{stepFor(goal.amount) > 1 ? ` ${goal.unit}` : ''}</button>
+            <button className="btn btn-quiet" onClick={habit.weeklyTarget ? () => checkIn(habit.id, today, new Date(), 'rest') : onSlip}>{c.no}</button>
+          </div>
+        </>
       ) : (
         <>
           <p className="checkin-q">{c.question}</p>
@@ -65,6 +86,7 @@ export function CheckInPanel({ data, model, now, onSlip }: {
           </div>
         </>
       )}
+      {goal && <AmountSheet habitId={habit.id} date={today} goal={goal} current={logged} open={typing} onClose={() => setTyping(false)} />}
     </div>
   );
 }

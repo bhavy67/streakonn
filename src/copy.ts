@@ -1,5 +1,5 @@
 import { PET_DAYS, type Pet } from './domain/pets';
-import type { Habit, HabitKind } from './domain/types';
+import type { Goal, Habit, HabitKind } from './domain/types';
 
 export const kindCopy: Record<HabitKind, {
   kindLabel: string;
@@ -21,7 +21,7 @@ export function checkInCopy(habit: Pick<Habit, 'kind' | 'weeklyTarget'>) {
 export const targetLabel = (n: number) => `${n}× a week`;
 
 /** Ideas shown in the new-streak sheet. Picking one also sets the kind. */
-export const quickPicks: { name: string; kind: HabitKind }[] = [
+export const quickPicks: { name: string; kind: HabitKind; goal?: Goal }[] = [
   { name: 'Gym', kind: 'build' },
   { name: 'Sugar', kind: 'quit' },
   { name: 'Reading', kind: 'build' },
@@ -32,6 +32,7 @@ export const quickPicks: { name: string; kind: HabitKind }[] = [
   { name: 'Alcohol', kind: 'quit' },
   { name: 'Walk', kind: 'build' },
   { name: 'Porn', kind: 'quit' },
+  { name: 'Water', kind: 'build', goal: { amount: 8, unit: 'glasses' } },
 ];
 
 /** Said before a slip, so nobody loses a pet by surprise. */

@@ -8,6 +8,7 @@ import { DAY, headline, splitDuration } from '../domain/duration';
 import { milestoneLabel, nextMilestone } from '../domain/milestones';
 import { openPause, runDuration, sortRuns, streakStats } from '../domain/streak';
 import { doneThisWeek } from '../domain/weeks';
+import { amountStats } from '../domain/amounts';
 import { MIN_SLIPS, slipPatterns } from '../domain/insights';
 import { SlipPatternsView } from '../ui/SlipPatternsView';
 import { useHabitData, type HabitData } from '../hooks/useData';
@@ -111,12 +112,21 @@ function Detail({ data }: { data: HabitData }) {
         <div className="stat"><div className="label">Tries</div><div className="stat-v">{stats.attempts}</div></div>
       </div>
 
+      {habit.goal && (() => {
+        const a = amountStats(checkIns);
+        return a.days > 0 ? (
+          <p className="amount-line">
+            {a.total.toLocaleString('en')} {habit.goal.unit} in total. About {a.average.toLocaleString('en')} on a day you logged.
+          </p>
+        ) : null;
+      })()}
+
       <section className="section">
         <div className="section-head"><h2>Calendar</h2>{stats.checkInRate !== null && <span className="label">{Math.round(stats.checkInRate * 100)}% checked in</span>}</div>
         <Months habitId={habit.id} model={model} now={now} rest={Boolean(habit.weeklyTarget)} />
         <p className="cal-hint">{habit.weeklyTarget
           ? 'Tap a day in the current stretch to mark it done, then rest, then clear it.'
-          : 'Tap a day in the current stretch to mark or clear it.'}</p>
+          : (habit.goal ? 'Tap a day in the current stretch to mark it done or clear it. Half-filled days are partly done.' : 'Tap a day in the current stretch to mark or clear it.')}</p>
       </section>
 
       {sorted.length > 1 && (
