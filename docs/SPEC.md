@@ -33,6 +33,7 @@ interface Habit {
   archivedAt?: string;       // archived: hidden from Home and paused
   private?: boolean;         // show alias (or "Private") on Home and in notifications
   alias?: string;
+  pet?: 'chick' | 'frog' | 'mochi' | 'sprout';  // companion species; absent = picked from the id
 }
 
 interface Run {                // one unbroken stretch
@@ -42,6 +43,7 @@ interface Run {                // one unbroken stretch
   endAt: string | null;      // null = the active run
   note?: string;             // optional, written when the run ended ("stress at work")
   pauses?: { start: string; end: string | null }[];  // time that doesn't count
+  petNames?: Record<string, string>;  // names given to pets of this run, by chapter
 }
 
 interface CheckIn {            // one per habit per local calendar day
@@ -223,3 +225,7 @@ See `BACKLOG.md`. Notably: reminders, sync, counts and amounts, widgets, merge i
 - v1.1: archive is "pause and hide", not "end the run", so restoring continues the streak. If the user wants a fresh start after restoring, that's a slip.
 - v1.1: the app lock is a screen lock, not encryption. Encrypting IndexedDB with a key derived from a 4-digit PIN would add little (10,000 possible PINs) and risk data loss.
 - v1.1: a short week is never treated as a slip automatically; the user decides, in line with principle 4.2.
+
+## Pets (v2)
+
+Every 21 counted days of a run is one pet: released if it gets there, lost if the run ends first. All derived from runs, nothing counted. Rules, wording and phases are in `docs/PLAN-v2.md`; the logic is `src/domain/pets.ts`. Backup schema is 3; older files still import.

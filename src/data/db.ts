@@ -27,4 +27,4 @@ db.version(1).stores({
  * version 1 backup is still valid. Dexie's own version above only changes
  * when indexes change.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;

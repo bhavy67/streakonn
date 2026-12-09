@@ -19,6 +19,7 @@ const BackupSchema = z.object({
     archivedAt: iso.optional(),
     private: z.boolean().optional(),
     alias: z.string().max(40).optional(),
+    pet: z.enum(['chick', 'frog', 'mochi', 'sprout']).optional(),
   })),
   runs: z.array(z.object({
     id: z.string().min(1),
@@ -27,6 +28,7 @@ const BackupSchema = z.object({
     endAt: iso.nullable(),
     note: z.string().max(1000).optional(),
     pauses: z.array(z.object({ start: iso, end: iso.nullable() })).optional(),
+    petNames: z.record(z.string().regex(/^\d{1,4}$/), z.string().min(1).max(24)).optional(),
   })),
   checkIns: z.array(z.object({
     id: z.string().min(1),

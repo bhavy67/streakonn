@@ -1,7 +1,7 @@
 import { subDays } from 'date-fns';
 import { dateKeysBetween, toDateKey, type DateKey } from '../domain/dates';
 import { activeRun, openPause, validateSlip, validateStart } from '../domain/streak';
-import type { CheckIn, Habit, HabitKind, Run } from '../domain/types';
+import type { CheckIn, Habit, HabitKind, PetSpecies, Run } from '../domain/types';
 import { db } from './db';
 
 const uid = () => crypto.randomUUID();
@@ -24,6 +24,8 @@ export interface NewHabit {
   kind: HabitKind;
   /** Build habits only: times a week (1–6); absent = every day. */
   weeklyTarget?: number;
+  /** Companion species; absent = picked from the habit id. */
+  pet?: PetSpecies;
   startAt: Date;
   /** Mark every calendar day before today, since the start, as checked in. */
   backfill: boolean;
@@ -41,6 +43,7 @@ export async function createHabit(input: NewHabit, now = new Date()): Promise<st
     const habit: Habit = { id: habitId, name, kind: input.kind, createdAt: now.toISOString(), order: (last?.order ?? 0) + 1 };
     const target = cleanTarget(input.kind, input.weeklyTarget);
     if (target) habit.weeklyTarget = target;
+    if (input.pet) habit.pet = input.pet;
     const run: Run = { id: uid(), habitId, startAt: input.startAt.toISOString(), endAt: null };
     await db.habits.add(habit);
     await db.runs.add(run);
@@ -66,7 +69,7 @@ function cleanTarget(kind: HabitKind, target: number | undefined): number | unde
   return n >= 1 && n <= 6 ? n : undefined;
 }
 
-export type HabitPatch = Partial<Pick<Habit, 'name' | 'kind' | 'weeklyTarget' | 'private' | 'alias'>>;
+export type HabitPatch = Partial<Pick<Habit, 'name' | 'kind' | 'weeklyTarget' | 'private' | 'alias' | 'pet'>>;
 
 /** Updates editable fields. A field set to undefined is removed. */
 export async function updateHabit(id: string, patch: HabitPatch): Promise<void> {
@@ -83,6 +86,19 @@ export async function updateHabit(id: string, patch: HabitPatch): Promise<void> 
     if (h.private && alias) h.alias = alias.slice(0, 40);
     else delete h.alias;
     if (!h.private) delete h.private;
+    if (h.pet === undefined) delete h.pet;
+  });
+}
+
+/** Names the pet of one chapter of a run. An empty name goes back to the default one. */
+export async function renamePet(runId: string, chapter: number, name: string): Promise<void> {
+  const clean = name.trim().slice(0, 24);
+  await db.runs.where('id').equals(runId).modify((r) => {
+    const names = { ...(r.petNames ?? {}) };
+    if (clean) names[String(chapter)] = clean;
+    else delete names[String(chapter)];
+    if (Object.keys(names).length) r.petNames = names;
+    else delete r.petNames;
   });
 }
 

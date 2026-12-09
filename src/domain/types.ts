@@ -1,5 +1,7 @@
 export type HabitKind = 'quit' | 'build';
 
+export type PetSpecies = 'chick' | 'frog' | 'mochi' | 'sprout';
+
 export interface Habit {
   id: string;
   name: string;
@@ -15,6 +17,8 @@ export interface Habit {
   /** Show `alias` (or "Private") instead of the name on Home and in notifications. */
   private?: boolean;
   alias?: string;
+  /** The companion chosen for this habit. Absent: one is picked from the habit id. */
+  pet?: PetSpecies;
 }
 
 /** A stretch of time inside a run that doesn't count (illness, travel, archived). */
@@ -37,6 +41,8 @@ export interface Run {
   note?: string;
   /** Oldest first. Only the active run can have an open pause. */
   pauses?: Pause[];
+  /** Names the user gave pets of this run, by chapter number ("1", "2", ...). */
+  petNames?: Record<string, string>;
 }
 
 /**

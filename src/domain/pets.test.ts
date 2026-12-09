@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { DAY, HOUR } from './duration';
+import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petsOfRun, speciesOf, stageOf } from './pets';
+import type { Habit, Run } from './types';
+
+const T0 = Date.parse('2026-01-01T09:00:00.000Z');
+const at = (ms: number) => new Date(T0 + ms).toISOString();
+const habit = (over: Partial<Habit> = {}): Habit => ({ id: 'h1', name: 'Gym', kind: 'build', createdAt: at(0), order: 1, ...over });
+const run = (over: Partial<Run> = {}): Run => ({ id: 'r1', habitId: 'h1', startAt: at(0), endAt: null, ...over });
+
+describe('pet stages', () => {
+  it('moves up at day 1, 7, 14 and 21', () => {
+    expect([0, 1, 6, 7, 13, 14, 20, 21].map(stageOf)).toEqual([0, 1, 1, 2, 2, 3, 3, 4]);
+  });
+});
+
+describe('species and names', () => {
+  it('uses the chosen species, else a stable one from the habit id', () => {
+    expect(speciesOf({ id: 'x', pet: 'frog' })).toBe('frog');
+    expect(SPECIES).toContain(speciesOf({ id: 'x' }));
+    expect(speciesOf({ id: 'x' })).toBe(speciesOf({ id: 'x' }));
+  });
+  it('names are stable and change by chapter', () => {
+    expect(defaultPetName('h', 'r', 1)).toBe(defaultPetName('h', 'r', 1));
+    expect(defaultPetName('h', 'r', 1)).not.toBe(defaultPetName('h', 'r', 2));
+  });
+});
+
+describe('a growing pet', () => {
+  it('is an egg on the first day', () => {
+    const p = currentPet(habit(), [run()], T0 + 3 * HOUR)!;
+    expect(p).toMatchObject({ state: 'growing', day: 0, stage: 0, chapter: 1 });
+  });
+  it('grows a little every day', () => {
+    const a = currentPet(habit(), [run()], T0 + 5 * DAY)!;
+    const b = currentPet(habit(), [run()], T0 + 6 * DAY)!;
+    expect(a.day).toBe(5);
+    expect(b.growth).toBeGreaterThan(a.growth);
+    expect(daysToRelease(b)).toBe(PET_DAYS - 6);
+  });
+  it('is released at day 21 and the next chapter starts with an egg', () => {
+    const pets = petsOfRun(habit(), run(), T0 + 21 * DAY + HOUR);
+    expect(pets.map((p) => [p.chapter, p.state, p.day])).toEqual([[1, 'released', 21], [2, 'growing', 0]]);
+    expect(pets[0]!.stage).toBe(4);
+  });
+  it('a 50 day streak has two released pets and one growing', () => {
+    const pets = petsOfRun(habit(), run(), T0 + 50 * DAY);
+    expect(pets.map((p) => p.state)).toEqual(['released', 'released', 'growing']);
+    expect(pets[2]!.day).toBe(8);
+  });
+  it('has no current pet without an active run', () => {
+    expect(currentPet(habit(), [run({ endAt: at(5 * DAY) })], T0 + 9 * DAY)).toBeUndefined();
+  });
+});
+
+describe('a lost pet', () => {
+  it('is lost when the run ends before day 21', () => {
+    const pets = petsOfRun(habit(), run({ endAt: at(9 * DAY + HOUR) }), T0 + 30 * DAY);
+    expect(pets).toHaveLength(1);
+    expect(pets[0]).toMatchObject({ state: 'lost', day: 9, chapter: 1, lostAt: at(9 * DAY + HOUR) });
+  });
+  it('only the growing pet is lost; released ones stay', () => {
+    const pets = petsOfRun(habit(), run({ endAt: at(25 * DAY) }), T0 + 40 * DAY);
+    expect(pets.map((p) => p.state)).toEqual(['released', 'lost']);
+    expect(pets[1]!.day).toBe(4);
+  });
+  it('a slip on the very first day loses no pet', () => {
+    expect(petsOfRun(habit(), run({ endAt: at(5 * HOUR) }), T0 + DAY)).toEqual([]);
+  });
+  it('a slip right at day 21 loses nothing', () => {
+    const pets = petsOfRun(habit(), run({ endAt: at(21 * DAY) }), T0 + 22 * DAY);
+    expect(pets.map((p) => p.state)).toEqual(['released']);
+  });
+});
+
+describe('pause, archive and mood', () => {
+  it('paused time does not grow the pet', () => {
+    const r = run({ pauses: [{ start: at(3 * DAY), end: at(10 * DAY) }] });
+    expect(currentPet(habit(), [r], T0 + 12 * DAY)!.day).toBe(5);
+  });
+  it('sleeps while paused or archived', () => {
+    const paused = run({ pauses: [{ start: at(3 * DAY), end: null }] });
+    expect(currentPet(habit(), [paused], T0 + 5 * DAY)!.mood).toBe('asleep');
+    expect(currentPet(habit({ archivedAt: at(3 * DAY) }), [run()], T0 + 5 * DAY)!.mood).toBe('asleep');
+  });
+  it('is hungry only when today is not checked in and it has hatched', () => {
+    expect(currentPet(habit(), [run()], T0 + 5 * DAY, { fedToday: false })!.mood).toBe('hungry');
+    expect(currentPet(habit(), [run()], T0 + 5 * DAY, { fedToday: true })!.mood).toBe('happy');
+    expect(currentPet(habit(), [run()], T0 + 2 * HOUR, { fedToday: false })!.mood).toBe('happy');
+  });
+});
+
+describe('meadow', () => {
+  it('gathers released and lost pets across runs, oldest first', () => {
+    const runs = [
+      run({ id: 'a', startAt: at(0), endAt: at(30 * DAY) }),
+      run({ id: 'b', startAt: at(30 * DAY), endAt: at(40 * DAY) }),
+      run({ id: 'c', startAt: at(40 * DAY), endAt: null }),
+    ];
+    const m = meadowOf(habit(), [...runs].reverse(), T0 + 70 * DAY);
+    expect(m.released.map((p) => p.runId)).toEqual(['a', 'c']);
+    expect(m.lost.map((p) => [p.runId, p.day])).toEqual([['a', 9], ['b', 10]]);
+  });
+  it('uses the names the user gave', () => {
+    const r = run({ petNames: { '1': 'Biscuit' } });
+    expect(currentPet(habit(), [r], T0 + DAY)!.name).toBe('Biscuit');
+  });
+});
