@@ -4,10 +4,15 @@ Streak tracker for the things you're quitting and the things you're building. Li
 
 Local-first: no account, no backend. Your data stays on your device.
 
-Status: in design. See:
+Status: in design.
+
+![Design preview](docs/design-preview.png)
+
+See:
 - [`docs/SPEC.md`](docs/SPEC.md): v1 scope, data model, behaviour
 - [`docs/DESIGN.md`](docs/DESIGN.md): visual identity and design language
 - [`docs/BACKLOG.md`](docs/BACKLOG.md): ideas kept for later
+- [`docs/design-preview.html`](docs/design-preview.html): static mock of the key screens
 
 ## Platforms
 - Web: installable, offline-capable PWA

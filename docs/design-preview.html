@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreakOnn: design preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --font: 'Geist', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace; }
+  .light {
+    --bg:#F7F7F4; --surface:#FFFFFF; --surface-2:#EFEFEA; --border:#E2E2DC;
+    --ink:#111110; --ink-2:#55554F; --ink-3:#8A8A83;
+    --signal:#C6F135; --on-signal:#111110; --signal-dot:#5A8F00;
+  }
+  .dark {
+    --bg:#0D0D0C; --surface:#171716; --surface-2:#21211F; --border:#2C2C29;
+    --ink:#F2F2EE; --ink-2:#AAAAA3; --ink-3:#76766F;
+    --signal:#C6F135; --on-signal:#111110; --signal-dot:#C6F135;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--font); background: #DCDCD6; padding: 48px; color: #111110; }
+  .board { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+  .cap { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #55554F; margin-bottom: 12px; }
+  .phone { width: 360px; height: 760px; border-radius: 44px; background: var(--bg); color: var(--ink);
+           overflow: hidden; position: relative; border: 8px solid #0D0D0C; }
+  .status { height: 44px; display:flex; justify-content: space-between; align-items: center; padding: 0 24px;
+            font: 500 13px var(--font); color: var(--ink); }
+  .screen { padding: 4px 16px 16px; }
+  .top { display:flex; justify-content: space-between; align-items:center; padding: 8px 4px 16px; }
+  .wordmark { font-weight: 600; font-size: 20px; letter-spacing: -0.02em; display:flex; align-items:center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal-dot); display:inline-block;
+         box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal-dot) 22%, transparent); }
+  .iconbtn { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border); display:grid; place-items:center; color: var(--ink-2); font-size: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 18px 16px; margin-bottom: 12px; }
+  .row { display:flex; justify-content: space-between; align-items: center; }
+  .name { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; display:flex; align-items:center; gap: 8px; }
+  .label { font: 500 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .counter { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .counter .u { color: var(--ink-3); font-weight: 400; }
+  .cm { font-size: 30px; margin: 14px 0 14px; }
+  .dots { display:flex; gap: 6px; align-items:center; }
+  .d { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-2); }
+  .d.done { background: var(--ink); }
+  .d.today { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .d.slip { background: transparent; position: relative; }
+  .d.slip::after { content:''; position:absolute; left: 5px; top: -1px; width: 1.5px; height: 14px; background: var(--ink-3); transform: rotate(35deg); }
+  .q { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .qtext { font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
+  .btns { display:flex; gap: 8px; }
+  .btn { flex: 1; height: 40px; border-radius: 14px; font: 500 14px var(--font); display:grid; place-items:center; border: 1px solid var(--border); color: var(--ink); background: var(--surface); }
+  .btn.primary { background: var(--signal); color: var(--on-signal); border-color: transparent; }
+  .done-line { display:flex; justify-content: space-between; align-items:center; font-size: 14px; color: var(--ink-2); }
+  .done-line b { color: var(--ink); font-weight: 500; display:flex; gap: 8px; align-items:center; }
+  .check { width: 18px; height: 18px; border-radius: 50%; background: var(--signal); display:grid; place-items:center; color: var(--on-signal); font-size: 11px; font-weight: 700; }
+  .undo { font-family: var(--mono); font-size: 12px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+  .fab { position: absolute; right: 20px; bottom: 28px; height: 52px; padding: 0 20px; border-radius: 26px; background: var(--ink); color: var(--bg);
+         font: 600 15px var(--font); display:flex; align-items:center; gap: 8px; }
+  .nudge { font-size: 13px; color: var(--ink-2); padding: 10px 14px; border-radius: 14px; background: var(--surface-2); margin-bottom: 12px; display:flex; justify-content: space-between; }
+  .nudge u { color: var(--ink); text-underline-offset: 3px; }
+  /* detail */
+  .back { color: var(--ink-2); font-size: 15px; }
+  .hero { padding: 28px 4px 24px; }
+  .hero .label { margin-bottom: 14px; display:flex; align-items:center; gap: 8px; }
+  .cxl { font-size: 64px; line-height: 1; letter-spacing: -0.045em; }
+  .cxl .s { font-size: 34px; }
+  .sub { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+  .stats { display:grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 4px 0 20px; }
+  .stat { padding: 14px 0 14px 4px; }
+  .stat + .stat { border-left: 1px solid var(--border); padding-left: 12px; }
+  .stat .v { font: 500 20px var(--mono); letter-spacing: -0.03em; margin-top: 6px; }
+  .cal-h { display:flex; justify-content: space-between; align-items:center; margin-bottom: 12px; }
+  .cal-h .m { font-weight: 600; font-size: 15px; }
+  .cal { display:grid; grid-template-columns: repeat(7, 1fr); gap: 10px 0; justify-items: center; }
+  .cal .wd { font: 500 10px var(--mono); color: var(--ink-3); }
+  .cal .d { width: 22px; height: 22px; }
+  .cal .d.slip::after { left: 10px; top: 0; height: 22px; }
+  .cal .d.empty { background: transparent; }
+  .slipbtn { margin-top: 22px; text-align:center; font-size: 14px; color: var(--ink-2); padding: 12px; border: 1px solid var(--border); border-radius: 14px; }
+  /* sheet */
+  .scrim { position:absolute; inset: 0; background: rgba(13,13,12,.35); }
+  .sheet { position:absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 12px 20px 28px; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 18px; }
+  .sheet h2 { font-size: 22px; letter-spacing: -0.02em; font-weight: 600; margin-bottom: 6px; }
+  .sheet p { font-size: 14px; color: var(--ink-2); line-height: 1.45; margin-bottom: 18px; }
+  .field { border: 1px solid var(--border); background: var(--bg); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .field .label { margin-bottom: 6px; }
+  .field .val { font-size: 15px; }
+  .field .ph { font-size: 15px; color: var(--ink-3); }
+  .seg { display:flex; gap: 6px; margin-bottom: 10px; }
+  .seg span { flex:1; text-align:center; padding: 10px 0; border-radius: 12px; font-size: 14px; border: 1px solid var(--border); color: var(--ink-2); }
+  .seg span.on { background: var(--ink); color: var(--bg); border-color: transparent; }
+  .chips { display:flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); }
+  .chip.on { border-color: var(--ink); color: var(--ink); }
+  .bigbtn { height: 52px; border-radius: 16px; display:grid; place-items:center; font-weight: 600; font-size: 15px; margin-top: 8px; }
+  .bigbtn.ink { background: var(--ink); color: var(--bg); }
+  .bigbtn.ghost { color: var(--ink-2); }
+  .toggle { display:flex; justify-content: space-between; align-items:center; font-size: 14px; color: var(--ink); margin: 6px 2px 14px; }
+  .sw { width: 40px; height: 24px; border-radius: 12px; background: var(--signal); position: relative; }
+  .sw::after { content:''; position:absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-signal); }
+  /* icon */
+  .icons { display:flex; gap: 20px; align-items:flex-end; }
+  .appicon { border-radius: 24%; background: #111110; display:grid; place-items:center; }
+  .appicon i { border-radius: 50%; background: #C6F135; box-shadow: 0 0 0 calc(var(--s) * .07) #111110, 0 0 0 calc(var(--s) * .09) #3A3A36; transform: translateY(-8%); }
+  .legend { font-size: 13px; color: #55554F; max-width: 320px; line-height: 1.5; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <!-- 1. Home, light -->
+  <div>
+    <div class="cap">Home · light</div>
+    <div class="phone light">
+      <div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="screen">
+        <div class="top"><div class="wordmark">streakonn <span class="dot"></span></div><div class="iconbtn">⚙</div></div>
+        <div class="nudge"><span>Last backup: never.</span><u>Export a copy</u></div>
+
+        <div class="card">
+          <div class="row"><div class="name"><span class="dot"></span>Sugar</div><div class="label">Off it for</div></div>
+          <div class="counter cm">47<span class="u">d</span> 06<span class="u">:</span>12<span class="u">:</span>38</div>
+          <div class="dots"><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d today"></span></div>
+          <div class="q"><div class="qtext">Stayed off it today?</div>
+            <div class="btns"><div class="btn primary">Yes</div><div class="btn">I slipped</div></div></div>
+        </div>
+
+        <div class="card">
+          <div class="row"><div class="name"><span class="dot"></span>Gym</div><div class="label">Going for</div></div>
+          <div class="counter cm">12<span class="u">d</span> 19<span class="u">:</span>40<span class="u">:</span>05</div>
+          <div class="dots"><span class="d"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span></div>
+          <div class="q"><div class="done-line"><b><span class="check">✓</span>Checked in today</b><span class="undo">Undo</span></div></div>
+        </div>
+
+        <div class="card">
+          <div class="row"><div class="name"><span class="dot"></span>Reading</div><div class="label">Going for</div></div>
+          <div class="counter cm" style="margin-bottom:0">3<span class="u">d</span> 02<span class="u">:</span>08<span class="u">:</span>51</div>
+        </div>
+      </div>
+      <div class="fab"><span style="font-size:20px;line-height:0">+</span> New streak</div>
+    </div>
+  </div>
+
+  <!-- 2. Detail, dark -->
+  <div>
+    <div class="cap">Streak detail · dark</div>
+    <div class="phone dark">
+      <div class="status"><span>23:14</span><span>●●●</span></div>
+      <div class="screen">
+        <div class="top"><div class="back">‹ Streaks</div><div class="iconbtn">⋯</div></div>
+        <div class="hero">
+          <div class="label"><span class="dot"></span>Sugar · off it for</div>
+          <div class="counter cxl">47<span class="u">d</span></div>
+          <div class="counter cxl s" style="margin-top:6px">06<span class="u">:</span>12<span class="u">:</span>38</div>
+          <div class="sub">Since 23 Oct, 8:00 pm. Next milestone: 60 days.</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="label">Current</div><div class="v">47</div></div>
+          <div class="stat"><div class="label">Best</div><div class="v">47</div></div>
+          <div class="stat"><div class="label">Total</div><div class="v">71</div></div>
+          <div class="stat"><div class="label">Tries</div><div class="v">3</div></div>
+        </div>
+        <div class="cal-h"><div class="m">December</div><div class="label">‹ ›</div></div>
+        <div class="cal">
+          <span class="wd">M</span><span class="wd">T</span><span class="wd">W</span><span class="wd">T</span><span class="wd">F</span><span class="wd">S</span><span class="wd">S</span>
+          <span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span>
+          <span class="d done"></span><span class="d today"></span><span class="d empty"></span><span class="d empty"></span><span class="d empty"></span><span class="d empty"></span><span class="d empty"></span>
+        </div>
+        <div class="cal-h" style="margin-top:18px"><div class="m">November</div><div></div></div>
+        <div class="cal">
+          <span class="d empty"></span><span class="d empty"></span><span class="d empty"></span><span class="d empty"></span><span class="d empty"></span><span class="d done"></span><span class="d done"></span>
+          <span class="d done"></span><span class="d done"></span><span class="d"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span><span class="d done"></span>
+        </div>
+        <div class="slipbtn">I slipped</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. New streak sheet, light -->
+  <div>
+    <div class="cap">New streak · light</div>
+    <div class="phone light">
+      <div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h2>New streak</h2>
+        <div class="seg"><span class="on">Quitting</span><span>Building</span></div>
+        <div class="chips"><span class="chip on">Sugar</span><span class="chip">Adult content</span><span class="chip">Smoking</span><span class="chip">Alcohol</span><span class="chip">Social media</span></div>
+        <div class="field"><div class="label">Name</div><div class="val">Sugar</div></div>
+        <div class="label" style="margin:14px 2px 8px">Started</div>
+        <div class="seg"><span>Now</span><span class="on">Earlier</span></div>
+        <div class="field"><div class="label">Date and time</div><div class="val counter" style="font-size:15px;letter-spacing:0">23 Oct 2026 · 8:00 pm</div></div>
+        <div class="toggle"><span>Count past days as checked in</span><span class="sw"></span></div>
+        <div class="bigbtn ink">Start · 47 days already</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Slip sheet, dark -->
+  <div>
+    <div class="cap">Slip · dark</div>
+    <div class="phone dark">
+      <div class="status"><span>23:14</span><span>●●●</span></div>
+      <div class="scrim" style="background:rgba(0,0,0,.5)"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h2>Start again?</h2>
+        <p>Your 47 days stay in your history. Your best is still 47 days.</p>
+        <div class="field"><div class="label">When</div><div class="val">Today, 10:40 pm</div></div>
+        <div class="field"><div class="label">What happened · optional</div><div class="ph">Late night, stressed after work</div></div>
+        <div class="bigbtn ink">Switch back on</div>
+        <div class="bigbtn ghost">Cancel</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Icon -->
+  <div>
+    <div class="cap">App icon and wordmark</div>
+    <div class="icons">
+      <div class="appicon" style="--s:128px;width:128px;height:128px"><i style="width:30px;height:30px"></i></div>
+      <div class="appicon" style="--s:64px;width:64px;height:64px"><i style="width:15px;height:15px"></i></div>
+      <div class="appicon" style="--s:40px;width:40px;height:40px"><i style="width:10px;height:10px"></i></div>
+    </div>
+    <div class="light" style="margin-top:28px"><div class="wordmark" style="font-size:34px;color:#111110">streakonn <span class="dot" style="width:12px;height:12px"></span></div></div>
+    <div class="legend">The ON light: a lime dot that stays lit while a streak runs. Signal colour appears only on the dot, today's done state and one primary action per screen. Slips are neutral, never red.</div>
+  </div>
+
+</div>
+</body>
+</html>
