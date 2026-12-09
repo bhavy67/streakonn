@@ -90,6 +90,20 @@ export async function updateHabit(id: string, patch: HabitPatch): Promise<void> 
   });
 }
 
+/** Stores generated names, never over a name that is already there. */
+export async function savePetNames(assignments: { runId: string; chapter: number; name: string }[]): Promise<void> {
+  if (assignments.length === 0) return;
+  await db.transaction('rw', db.runs, async () => {
+    for (const a of assignments) {
+      await db.runs.where('id').equals(a.runId).modify((r) => {
+        const names = { ...(r.petNames ?? {}) };
+        if (names[String(a.chapter)] === undefined) names[String(a.chapter)] = a.name;
+        r.petNames = names;
+      });
+    }
+  });
+}
+
 /** Names the pet of one chapter of a run. An empty name goes back to the default one. */
 export async function renamePet(runId: string, chapter: number, name: string): Promise<void> {
   const clean = name.trim().slice(0, 24);

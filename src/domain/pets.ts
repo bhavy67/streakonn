@@ -17,7 +17,10 @@ export const SPECIES_LABEL: Record<PetSpecies, string> = {
 const NAMES = [
   'Pip', 'Moss', 'Biscuit', 'Fern', 'Olive', 'Pebble', 'Nori', 'Maple', 'Tofu', 'Clover',
   'Bean', 'Juno', 'Poppy', 'Sesame', 'Miso', 'Basil', 'Dot', 'Wren', 'Kiwi', 'Mango',
-  'Pudding', 'Sage', 'Ziggy', 'Chai',
+  'Pudding', 'Sage', 'Ziggy', 'Chai', 'Acorn', 'Beanie', 'Cocoa', 'Daisy', 'Ember', 'Fig',
+  'Ginger', 'Hazel', 'Ivy', 'Jelly', 'Koko', 'Lemon', 'Mochi', 'Nutmeg', 'Orbit', 'Peach',
+  'Quill', 'Rosie', 'Sunny', 'Truffle', 'Umi', 'Velvet', 'Waffle', 'Yuzu', 'Zuzu', 'Pixel',
+  'Marlow', 'Teddy', 'Button', 'Cricket', 'Dumpling', 'Echo', 'Finn', 'Gumdrop', 'Honey', 'Indigo',
 ];
 
 export type PetStage = 0 | 1 | 2 | 3 | 4;
@@ -58,8 +61,48 @@ export function speciesOf(habit: Pick<Habit, 'id' | 'pet'>): PetSpecies {
   return habit.pet ?? SPECIES[hash(habit.id) % SPECIES.length]!;
 }
 
+/** The first name from the list, starting at `seed`, that isn't in `used` (lower case). Past the list: "Pip 2". */
+export function pickName(used: ReadonlySet<string>, seed: number): string {
+  for (let round = 1; ; round++) {
+    for (let i = 0; i < NAMES.length; i++) {
+      const base = NAMES[(seed + i) % NAMES.length]!;
+      const name = round === 1 ? base : `${base} ${round}`;
+      if (!used.has(name.toLowerCase())) return name;
+    }
+  }
+}
+
+const nameSeed = (habitId: string, runId: string, chapter: number) => hash(habitId + runId) + chapter - 1;
+
+/** What a pet is called until its own name has been stored. */
 export function defaultPetName(habitId: string, runId: string, chapter: number): string {
-  return NAMES[(hash(habitId + runId) + chapter - 1) % NAMES.length]!;
+  return pickName(new Set(), nameSeed(habitId, runId, chapter));
+}
+
+export interface PetNameAssignment { runId: string; chapter: number; name: string }
+
+/**
+ * Names for every pet that has none stored yet, so that no two of your pets share one.
+ * Pets that already have a name (given by you or stored earlier) are never changed.
+ * Taken in a fixed order, so the same data always gives the same names.
+ */
+export function unnamedPets(all: readonly { habit: Habit; runs: readonly Run[] }[], now: number): PetNameAssignment[] {
+  const used = new Set<string>();
+  const todo: { habit: Habit; run: Run; chapter: number }[] = [];
+  for (const { habit, runs } of all) {
+    for (const run of runs) {
+      for (const n of Object.values(run.petNames ?? {})) used.add(n.toLowerCase());
+      for (const pet of petsOfRun(habit, run, now)) {
+        if (run.petNames?.[String(pet.chapter)] === undefined) todo.push({ habit, run, chapter: pet.chapter });
+      }
+    }
+  }
+  todo.sort((a, b) => Date.parse(a.run.startAt) - Date.parse(b.run.startAt) || a.run.id.localeCompare(b.run.id) || a.chapter - b.chapter);
+  return todo.map(({ habit, run, chapter }) => {
+    const name = pickName(used, nameSeed(habit.id, run.id, chapter));
+    used.add(name.toLowerCase());
+    return { runId: run.id, chapter, name };
+  });
 }
 
 export function stageOf(day: number): PetStage {

@@ -50,11 +50,11 @@ export async function createStreak(page: Page, s: NewStreak) {
 
 /** Records a slip from the streak's screen. Returns what the app said: the pet sheet or the toast. */
 export async function slipAt(page: Page, at: Date, note?: string): Promise<string> {
-  await page.locator('.btn-block', { hasText: /I slipped|Missed|Start again/ }).last().click();
+  await page.locator('.btn-block', { hasText: /I slipped|I missed it|Start again/ }).last().click();
   const d = sheet(page);
   await d.getByLabel('When').fill(local(at));
   if (note) await d.getByLabel(/What happened/).fill(note);
-  await d.getByRole('button', { name: 'Switch back on' }).click();
+  await d.getByRole('button', { name: 'Start again' }).click();
   // A pet that had hatched is lost, and that has its own sheet. Otherwise a toast says "Back on."
   const lost = page.getByRole('button', { name: 'Meet the next egg' });
   const toast = page.locator('.toast', { hasText: 'Back on.' }).first();

@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { checkInCopy } from '../copy';
+import { checkInCopy, petAtRisk } from '../copy';
 import { checkIn, clearCheckIn, restoreHabit, resumeHabit, slip } from '../data/actions';
 import { MetaKey, setMeta } from '../data/meta';
 import { petLostBySlip } from '../domain/pets';
@@ -76,6 +76,7 @@ export function CheckInPanel({ data, model, now, onSlip }: {
 function WeekReview({ data, runId, now }: { data: HabitData; runId: string; now: number }) {
   const active = activeRun(data.runs)!;
   const short = lastWeekShort(active, data.checkIns, data.habit.weeklyTarget!, now);
+  const atRisk = short ? petLostBySlip(data.habit, data.runs, short.endedAt, now) : undefined;
   const kept = useMeta<string>(short ? MetaKey.weekKept(runId, short.week) : 'none');
   if (!short || kept !== null) return null;
 
@@ -89,6 +90,7 @@ function WeekReview({ data, runId, now }: { data: HabitData; runId: string; now:
   return (
     <div className="week-review">
       <p>Last week: {short.done} of {short.target}. Keep the streak going?</p>
+      {atRisk && <p className="field-hint">{petAtRisk(atRisk)}</p>}
       <div className="checkin-btns">
         <button className="btn" onClick={() => setMeta(MetaKey.weekKept(runId, short.week), 'kept')}>Keep going</button>
         <button className="btn btn-ghost" onClick={restart}>Start again</button>

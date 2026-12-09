@@ -53,7 +53,7 @@ test('pets: release at day 21, loss on a slip, and the Meadow keeps both', async
   // A second streak, 9 days in. A slip loses its pet.
   await createStreak(page, { name: 'Smoking', quick: true, startAt: new Date(Date.now() - 9 * DAY - 60_000) });
   await page.getByRole('button', { name: 'I slipped' }).first().click();
-  await sheet(page).getByRole('button', { name: 'Switch back on' }).click();
+  await sheet(page).getByRole('button', { name: 'Start again' }).click();
   await expect(sheet(page).getByRole('heading', { name: /is gone\./ })).toBeVisible();
   await expect(sheet(page)).toContainText('day 9 of 21');
   await sheet(page).getByRole('button', { name: 'Meet the next egg' }).click();
@@ -80,5 +80,27 @@ test('pets: the share card can carry the pet', async ({ page }) => {
   const withPet = await img.getAttribute('src');
   await d.getByLabel(/sits on the card/).uncheck();
   await expect.poll(async () => img.getAttribute('src')).not.toBe(withPet);
+  check();
+});
+
+test('pets: a slip warns which pet will be gone, and every pet has its own name', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/');
+  await createStreak(page, { name: 'Gym', quick: true, startAt: new Date(Date.now() - 50 * DAY) });
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await createStreak(page, { name: 'Reading', quick: true, startAt: new Date(Date.now() - 50 * DAY) });
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await createStreak(page, { name: 'Walk', quick: true, startAt: new Date(Date.now() - 50 * DAY) });
+
+  // The slip sheet says what is at stake before anything is lost.
+  await page.getByRole('button', { name: 'I missed it' }).first().click();
+  await expect(sheet(page)).toContainText(/, at day 8 of 21, will be gone\./);
+  await sheet(page).getByRole('button', { name: 'Cancel' }).click();
+
+  // Three streaks, two released pets each: six different names in the Meadow.
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await page.getByRole('link', { name: 'Meadow' }).click();
+  await expect(page.locator('.meadow-pet')).toHaveCount(6);
+  await expect.poll(async () => new Set(await page.locator('.meadow-pet b').allInnerTexts()).size).toBe(6);
   check();
 });

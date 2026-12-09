@@ -8,7 +8,7 @@ A streak is a light that is on. While you hold, it stays lit. A slip doesn't sma
 
 Everything follows from that:
 - **Signature element:** a small lit dot, the ON indicator, next to every running streak. It is the only place the signal colour lives by default.
-- **Voice:** "You're on." / "Day 12. Still on." / "Back on." The double n in the name is the brand's one bit of play; the rest is calm.
+- **Voice:** "You're on." / "Day 12. Still on." / "Back on." The double n in the name is the brand's one bit of play; the rest is calm. Full rules in section 7.
 - **Not fire.** Streak apps (Duolingo, Snapchat) own the orange flame. A power/LED light is ours, and it carries no shame: lights go off and on all the time.
 
 ## 2. Colour
@@ -89,3 +89,57 @@ Rules:
 | Yes | Yes | Done |
 | No | I slipped | Missed |
 | Counter label | Off it for | Going for |
+
+## 6. Pets
+
+One pet per 21 counted days of a streak. Rules are in `docs/PLAN-v2.md`; this is how they look.
+
+- **Shapes:** flat, soft, round. A 2.4px dark outline (`#3D3A33`) keeps every pet readable on the light and the dark background. Three tints per species (body, belly, accent). No gradients, glows or shadows beyond a flat ground ellipse.
+- **Species:** chick, frog, mochi, sprout. All original. Each has five stages: egg, hatchling, young, grown-up, released (grown-up with a small flower).
+- **Growth:** the body scales from 70% on day 1 to 100% on day 21, so it grows a little every day. New features appear at day 1, 7 and 14.
+- **Moods:** happy, hungry (build habits, until today is checked in), asleep (paused or archived). Moods are drawn with the face only: eyes, brows, mouth.
+- **Lost:** a quiet grey star with three dots. Never red, never a grave, never a sad face.
+- **Motion:** a slow bob while awake and an egg wobble. Both stop under reduced motion.
+- **Where the signal colour lives:** still only on the ON dot and the one primary action. Pets bring their own colour; they don't use the signal.
+
+## 7. Voice
+
+Calm, plain, kind. Like a friend who keeps count and doesn't judge.
+
+**Rules**
+1. **Short and plain.** One idea per line. Words a tired person reads at 1 a.m.
+2. **Say what is true, then what happens next.** "It stopped at day 9 of 21. Your history is safe. A new egg is waiting."
+3. **No shame words.** Not "fail", "relapse", "broke", "dead", "lost your streak", "streak over". A slip is a slip. A pet is "gone". History is "safe".
+4. **No hype.** No exclamation marks, no emoji, no "Amazing!", no "Crushing it".
+5. **Never surprise someone with a loss.** Before a slip, say which pet will be gone.
+6. **Pets have feelings in one word.** "hungry", "asleep". No baby talk, no speech bubbles.
+7. **Buttons are the answer or the verb.** "Done", "I slipped", "Start again", "Keep going". Sentence case, no full stop.
+8. **Full sentences end with a full stop.** Labels and headings don't.
+9. **Digits for numbers.** "Day 9 of 21", "30 days".
+10. **Private by default.** Notifications never name a streak. A private streak shows its alias, never its real name.
+
+**Words we use**
+
+| Say | Not |
+|---|---|
+| streak | habit, goal, task |
+| slip | fail, relapse, break |
+| start again | restart, reset |
+| egg, hatch, grow | spawn, level up |
+| released, set free | completed, unlocked |
+| gone | dead, killed, lost (for a pet) |
+| Meadow | collection, trophies |
+| history | stats, record |
+| rest day | cheat day, skip |
+
+**Brand lines, kept:** "Keep it on." (welcome), "Still on." (milestones), "Back on." (after a slip).
+
+**Examples**
+
+| Moment | Write | Don't write |
+|---|---|---|
+| Release | "Fern is all grown. 21 days of Gym, kept. Fern is released, healthy, into the Meadow." | "Congratulations! You've unlocked a new pet!" |
+| Slip warning | "Fern, at day 9 of 21, will be gone." | "Are you sure? You'll lose everything!" |
+| Loss | "Fern is gone. It stopped at day 9 of 21. Your history is safe." | "You failed. Fern died." |
+| Empty home | "Nothing here yet. Pick something to quit or build." | "Oops! No streaks. Add one now!" |
+| Check-in, building | "Did it today?" / Done / I missed it | "Did you crush it today?" |

@@ -47,8 +47,8 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
 
       {live.length === 0 ? (
         <div className="empty">
-          <h1>Nothing running yet.</h1>
-          <p>Start a streak for something you're quitting or building.</p>
+          <h1>Nothing here yet.</h1>
+          <p>Pick something to quit or build. A pet will keep it company.</p>
           <button className="btn btn-ink" onClick={() => setCreating(true)}><Icon name="plus" size={18} />New streak</button>
         </div>
       ) : (

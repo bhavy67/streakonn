@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, HOUR } from './duration';
-import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petLostBySlip, petsOfRun, releaseDue, speciesOf, stageOf } from './pets';
+import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petLostBySlip, petsOfRun, releaseDue, speciesOf, stageOf, unnamedPets } from './pets';
 import type { Habit, Run } from './types';
 
 const T0 = Date.parse('2026-01-01T09:00:00.000Z');
@@ -128,5 +128,41 @@ describe('release and loss notices', () => {
   it('says nothing for ended runs or archived habits', () => {
     expect(releaseDue(habit(), run({ endAt: at(30 * DAY) }), 0, T0 + 31 * DAY).pet).toBeUndefined();
     expect(releaseDue(habit({ archivedAt: at(DAY) }), run(), 0, T0 + 22 * DAY).pet).toBeUndefined();
+  });
+});
+
+describe('unique names', () => {
+  const names = (a: { name: string }[]) => a.map((x) => x.name.toLowerCase());
+  it('gives every pet a different name, even across habits', () => {
+    const all = Array.from({ length: 6 }, (_, i) => ({
+      habit: habit({ id: `h${i}` }),
+      runs: [run({ id: `r${i}`, habitId: `h${i}` })],
+    }));
+    const out = unnamedPets(all, T0 + 90 * DAY); // 5 pets each
+    expect(out).toHaveLength(30);
+    expect(new Set(names(out)).size).toBe(30);
+  });
+  it('keeps going past the list with a number', () => {
+    const out = unnamedPets([{ habit: habit(), runs: [run()] }], T0 + 2000 * DAY); // 96 pets
+    expect(out).toHaveLength(96);
+    expect(new Set(names(out)).size).toBe(96);
+    expect(out.some((o) => /\s\d+$/.test(o.name))).toBe(true);
+  });
+  it('never changes a name that is already stored and avoids it', () => {
+    const r = run({ petNames: { '1': 'Pip' } });
+    const out = unnamedPets([{ habit: habit(), runs: [r] }], T0 + 50 * DAY);
+    expect(out.map((o) => o.chapter)).toEqual([2, 3]);
+    expect(names(out)).not.toContain('pip');
+  });
+  it('is stable: the same data gives the same names, and applying them leaves nothing to name', () => {
+    const all = [{ habit: habit(), runs: [run()] }];
+    const first = unnamedPets(all, T0 + 50 * DAY);
+    expect(unnamedPets(all, T0 + 50 * DAY)).toEqual(first);
+    const petNames = Object.fromEntries(first.map((a) => [String(a.chapter), a.name]));
+    expect(unnamedPets([{ habit: habit(), runs: [run({ petNames })] }], T0 + 50 * DAY)).toEqual([]);
+  });
+  it('a name picked with nothing taken matches the default', () => {
+    const [a] = unnamedPets([{ habit: habit(), runs: [run()] }], T0 + 2 * DAY);
+    expect(a!.name).toBe(defaultPetName('h1', 'r1', 1));
   });
 });

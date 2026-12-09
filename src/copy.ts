@@ -9,7 +9,7 @@ export const kindCopy: Record<HabitKind, {
   counterLabel: string;
 }> = {
   quit: { kindLabel: 'Quitting', question: 'Stayed off it today?', yes: 'Yes', no: 'I slipped', counterLabel: 'Off it for' },
-  build: { kindLabel: 'Building', question: 'Did it today?', yes: 'Done', no: 'Missed', counterLabel: 'Going for' },
+  build: { kindLabel: 'Building', question: 'Did it today?', yes: 'Done', no: 'I missed it', counterLabel: 'Going for' },
 };
 
 /** A habit with a weekly target has rest days, so "no" today isn't a miss. */
@@ -33,6 +33,9 @@ export const quickPicks: { name: string; kind: HabitKind }[] = [
   { name: 'Walk', kind: 'build' },
   { name: 'Porn', kind: 'quit' },
 ];
+
+/** Said before a slip, so nobody loses a pet by surprise. */
+export const petAtRisk = (pet: Pick<Pet, 'name' | 'day'>) => `${pet.name}, at day ${pet.day} of ${PET_DAYS}, will be gone.`;
 
 /** The two lines a pet's card shows: a big one and a small one. */
 export function petLines(pet: Pick<Pet, 'state' | 'day' | 'name' | 'mood'>, streak: string): { big: string; of?: string; small: string } {

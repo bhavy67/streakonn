@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActionError, slip } from '../data/actions';
 import { DAY, headline } from '../domain/duration';
+import { petAtRisk } from '../copy';
 import { petLostBySlip } from '../domain/pets';
 import { activeRun, displayName, runDuration, streakStats, validateSlip } from '../domain/streak';
 import { announce } from '../pets/moments';
@@ -29,6 +30,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
   const active = activeRun(data.runs);
   const stats = streakStats(data.runs, data.checkIns, now);
   const stretch = active && !atError ? runDuration({ ...active, endAt: at.toISOString() }, now) : stats.current;
+  const atRisk = atError ? undefined : petLostBySlip(data.habit, data.runs, at, now);
   const bestBefore = Math.max(stretch, ...data.runs.filter((r) => r.endAt !== null).map((r) => runDuration(r, now)));
 
   const confirm = async () => {
@@ -58,8 +60,9 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
       <h2 className="sheet-title">Start again?</h2>
       <p className="sheet-text">
         {stretch >= DAY ? `Your ${headline(stretch)} ${stretch < 2 * DAY ? 'stays' : 'stay'} in your history.` : 'This stretch stays in your history.'}
-        {bestBefore >= DAY && ` Your best is ${headline(bestBefore)}.`}
+        {bestBefore >= DAY && bestBefore > stretch && ` Your best is ${headline(bestBefore)}.`}
       </p>
+      {atRisk && <p className="sheet-text">{petAtRisk(atRisk)}</p>}
       <label className="field">
         <span className="label">When</span>
         <input type="datetime-local" value={atInput} max={toLocalInput(new Date(now))} min={active ? toLocalInput(new Date(active.startAt)) : undefined} onChange={(e) => setAtInput(e.target.value)} />
@@ -71,7 +74,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
       </label>
       {error && <p className="field-error">{error}</p>}
       <div className="sheet-actions">
-        <button className="btn btn-ink btn-block" disabled={busy || Boolean(atError)} onClick={confirm}>Switch back on</button>
+        <button className="btn btn-ink btn-block" disabled={busy || Boolean(atError)} onClick={confirm}>Start again</button>
         <button className="btn btn-ghost btn-block" onClick={onClose}>Cancel</button>
       </div>
     </>

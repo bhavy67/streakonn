@@ -22,7 +22,7 @@ test('create, check in, slip and keep history', async ({ page }) => {
 test('every item in the streak menu opens its sheet', async ({ page }) => {
   await page.goto('/');
   await createStreak(page, { name: 'Gym', kind: 'build', quick: true });
-  for (const [item, title] of [[/^Edit name/, 'Edit streak'], [/^Delete streak/, 'Delete Gym?']] as const) {
+  for (const [item, title] of [[/^Edit this streak/, 'Edit streak'], [/^Delete streak/, 'Delete Gym?']] as const) {
     const menu = await openMenu(page);
     await menu.getByRole('button', { name: item }).click();
     await expect(sheet(page).getByRole('heading', { name: title })).toBeVisible();

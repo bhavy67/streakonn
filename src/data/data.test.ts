@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { archiveHabit, checkIn, createHabit, deleteHabit, editStart, pauseHabit, restoreHabit, resumeHabit, renamePet, slip, updateHabit } from './actions';
+import { archiveHabit, checkIn, createHabit, deleteHabit, editStart, pauseHabit, restoreHabit, resumeHabit, renamePet, savePetNames, slip, updateHabit } from './actions';
 import { buildBackup } from './backup';
 import { parseBackup, restoreBackup } from './backup-import';
 import { db } from './db';
@@ -211,5 +211,15 @@ describe('pets', () => {
   it('rejects a backup with a bad pet species', async () => {
     const bad = { app: 'streakonn', schemaVersion: 3, exportedAt: now.toISOString(), habits: [{ id: 'h', name: 'x', kind: 'quit', createdAt: now.toISOString(), order: 1, pet: 'dragon' }], runs: [], checkIns: [] };
     expect(parseBackup(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe('generated pet names', () => {
+  it('stores them without touching a name already there', async () => {
+    const id = await createHabit({ name: 'Gym', kind: 'build', startAt: now, backfill: false }, now);
+    const run = (await db.runs.where('habitId').equals(id).first())!;
+    await renamePet(run.id, 1, 'Biscuit');
+    await savePetNames([{ runId: run.id, chapter: 1, name: 'Other' }, { runId: run.id, chapter: 2, name: 'Pip' }]);
+    expect((await db.runs.get(run.id))?.petNames).toEqual({ '1': 'Biscuit', '2': 'Pip' });
   });
 });

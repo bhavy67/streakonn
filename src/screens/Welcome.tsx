@@ -4,11 +4,11 @@ export function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore
       <div>
         <div className="wordmark">streakonn <span className="on-dot" aria-hidden="true" /></div>
         <h1>Keep it on.</h1>
-        <p>Count the days since you quit something, or the days you've kept something going.</p>
+        <p>Quit something or build something. Every 21 days you keep going, a pet grows up and is set free.</p>
         <div className="welcome-points">
-          <div><span className="label">01</span><span>A live counter from the moment you start, or from a day in the past.</span></div>
-          <div><span className="label">02</span><span>A daily yes or no to keep it honest.</span></div>
-          <div><span className="label">03</span><span>A slip never wipes your history. You switch back on.</span></div>
+          <div><span className="label">01</span><span>Every streak gets a pet. It grows a little each day.</span></div>
+          <div><span className="label">02</span><span>A daily yes or no keeps it honest.</span></div>
+          <div><span className="label">03</span><span>Slip before day 21 and the pet is gone. Your history never is.</span></div>
         </div>
       </div>
       <div>

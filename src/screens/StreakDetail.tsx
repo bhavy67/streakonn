@@ -149,16 +149,16 @@ function Detail({ data }: { data: HabitData }) {
         <h2 className="sheet-title" style={{ marginBottom: 12 }}>{habit.name}</h2>
         <div className="sheet-actions">
           {canShare && <button className="btn btn-block" onClick={() => setPanel('share')}>Share a card<small className="btn-note">An image of your {days} {days === 1 ? 'day' : 'days'}, made on this device</small></button>}
-          <button className="btn btn-block" onClick={() => setPanel('edit')}>Edit name, kind or start</button>
+          <button className="btn btn-block" onClick={() => setPanel('edit')}>Edit this streak</button>
           {!habit.archivedAt && (paused
             ? <button className="btn btn-block" onClick={act(() => resumeHabit(habit.id))}>Resume</button>
-            : <button className="btn btn-block" onClick={act(() => pauseHabit(habit.id))}>Pause<small className="btn-note">Ill or away; the clock stops</small></button>)}
+            : <button className="btn btn-block" onClick={act(() => pauseHabit(habit.id))}>Pause<small className="btn-note">For when you're ill or away. The clock stops.</small></button>)}
           {habit.archivedAt
-            ? <button className="btn btn-block" onClick={act(() => restoreHabit(habit.id))}>Restore to home</button>
+            ? <button className="btn btn-block" onClick={act(() => restoreHabit(habit.id))}>Restore</button>
             : <>
-                <button className="btn btn-block" onClick={act(() => moveHabit(habit.id, -1))}>Move up on home</button>
-                <button className="btn btn-block" onClick={act(() => moveHabit(habit.id, 1))}>Move down on home</button>
-                <button className="btn btn-block" onClick={act(async () => { await archiveHabit(habit.id); navigate('/'); })}>Archive<small className="btn-note">Hide and stop the clock; restore any time</small></button>
+                <button className="btn btn-block" onClick={act(() => moveHabit(habit.id, -1))}>Move up</button>
+                <button className="btn btn-block" onClick={act(() => moveHabit(habit.id, 1))}>Move down</button>
+                <button className="btn btn-block" onClick={act(async () => { await archiveHabit(habit.id); navigate('/'); })}>Archive<small className="btn-note">Hide it and stop the clock. Restore any time.</small></button>
               </>}
           <button className="btn btn-block" style={{ color: 'var(--danger)' }} onClick={() => setPanel('delete')}>Delete streak</button>
         </div>
@@ -173,7 +173,7 @@ function Detail({ data }: { data: HabitData }) {
         title={`Delete ${habit.name}?`} confirmLabel="Delete for good"
         onConfirm={async () => { await deleteHabit(habit.id); navigate('/', { replace: true }); }}
       >
-        Its {stats.attempts === 1 ? 'history' : `${stats.attempts} stretches`} and check-ins are removed from this device. This can't be undone.
+        Its {stats.attempts === 1 ? 'history' : `${stats.attempts} stretches`} and check-ins are removed from this device, and its pets leave the Meadow. This can't be undone.
       </ConfirmSheet>
     </main>
   );

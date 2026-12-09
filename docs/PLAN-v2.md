@@ -1,6 +1,6 @@
 # StreakOnn v2: pets, and a much simpler app
 
-Status: plan agreed, phase 1 in build. Owner: Bhavy Ladani.
+Status: phases 1 to 5 built. Owner: Bhavy Ladani.
 
 ## 1. Thesis
 
@@ -96,6 +96,6 @@ Each phase is checked and pushed on its own. The app is shippable after every ph
 
 ## 8. Open questions
 
-- Pet names: fixed list, or always ask? Default: list, editable.
+- Pet names: a list of 60, stored once given so they never change, never repeated across your pets (a number is added past 60), and editable.
 - Should a chapter be longer later (for example 66 days) once users ask? The length is one constant.
 - "Gentle pets" setting: add now or only if testers ask? Default: only if asked.
