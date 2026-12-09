@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, HOUR } from './duration';
-import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petsOfRun, speciesOf, stageOf } from './pets';
+import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petLostBySlip, petsOfRun, releaseDue, speciesOf, stageOf } from './pets';
 import type { Habit, Run } from './types';
 
 const T0 = Date.parse('2026-01-01T09:00:00.000Z');
@@ -104,5 +104,29 @@ describe('meadow', () => {
   it('uses the names the user gave', () => {
     const r = run({ petNames: { '1': 'Biscuit' } });
     expect(currentPet(habit(), [r], T0 + DAY)!.name).toBe('Biscuit');
+  });
+});
+
+describe('release and loss notices', () => {
+  it('a slip would lose the growing pet', () => {
+    const lost = petLostBySlip(habit(), [run()], new Date(T0 + 9 * DAY + HOUR), T0 + 10 * DAY);
+    expect(lost).toMatchObject({ state: 'lost', day: 9 });
+  });
+  it('a slip in the first day would lose nothing', () => {
+    expect(petLostBySlip(habit(), [run()], new Date(T0 + 5 * HOUR), T0 + DAY)).toBeUndefined();
+  });
+  it('a run never looked at celebrates only a fresh release', () => {
+    expect(releaseDue(habit(), run(), undefined, T0 + 21 * DAY + HOUR)).toMatchObject({ pet: { chapter: 1, state: 'released' }, mark: 1 });
+    expect(releaseDue(habit(), run(), undefined, T0 + 30 * DAY)).toEqual({ pet: undefined, mark: 1 });
+    expect(releaseDue(habit(), run(), undefined, T0 + 10 * DAY)).toEqual({ pet: undefined, mark: 0 });
+  });
+  it('a run already looked at celebrates each new release once', () => {
+    expect(releaseDue(habit(), run(), 0, T0 + 22 * DAY)!.pet?.chapter).toBe(1);
+    expect(releaseDue(habit(), run(), 1, T0 + 22 * DAY)).toEqual({ pet: undefined, mark: 1 });
+    expect(releaseDue(habit(), run(), 1, T0 + 43 * DAY)!.pet?.chapter).toBe(2);
+  });
+  it('says nothing for ended runs or archived habits', () => {
+    expect(releaseDue(habit(), run({ endAt: at(30 * DAY) }), 0, T0 + 31 * DAY).pet).toBeUndefined();
+    expect(releaseDue(habit({ archivedAt: at(DAY) }), run(), 0, T0 + 22 * DAY).pet).toBeUndefined();
   });
 });

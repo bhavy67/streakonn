@@ -2,7 +2,9 @@ import { format } from 'date-fns';
 import { checkInCopy } from '../copy';
 import { checkIn, clearCheckIn, restoreHabit, resumeHabit, slip } from '../data/actions';
 import { MetaKey, setMeta } from '../data/meta';
-import { activeRun, openPause } from '../domain/streak';
+import { petLostBySlip } from '../domain/pets';
+import { activeRun, displayName, openPause } from '../domain/streak';
+import { announce } from '../pets/moments';
 import { lastWeekShort } from '../domain/weeks';
 import { useMeta, type HabitData } from '../hooks/useData';
 import type { DayModel } from './days';
@@ -78,8 +80,10 @@ function WeekReview({ data, runId, now }: { data: HabitData; runId: string; now:
   if (!short || kept !== null) return null;
 
   const restart = async () => {
+    const lost = petLostBySlip(data.habit, data.runs, new Date(short.endedAt), Date.now());
     await slip(data.habit.id, short.endedAt, `${short.done} of ${short.target} that week`);
-    showToast({ title: 'Back on.', body: 'This week is day one.' });
+    if (lost) announce({ kind: 'loss', pet: lost, habitName: displayName(data.habit) });
+    else showToast({ title: 'Back on.', body: 'This week is day one.' });
   };
 
   return (

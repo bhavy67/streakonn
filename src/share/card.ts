@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { loadImage } from './svg';
 
 /*
  * Draws a milestone card (1080×1350, 4:5) on a canvas, entirely on the
@@ -10,6 +11,8 @@ export interface CardInput {
   name?: string;
   since: Date;
   theme: 'light' | 'dark';
+  /** The pet as an SVG data URL (see svg.ts). Drawn top right. */
+  pet?: string;
 }
 
 const W = 1080;
@@ -69,6 +72,11 @@ export async function renderCard(input: CardInput): Promise<Blob> {
   text(ctx, 'streakonn', P, P + 44, { font: SANS, size: 48, weight: 600, color: c.ink, track: -0.02 });
   const wm = ctx.measureText('streakonn').width;
   dot(ctx, P + wm + 26, P + 28, 9, c.dot);
+
+  if (input.pet) {
+    const img = await loadImage(input.pet).catch(() => null);
+    if (img) ctx.drawImage(img, W - P - 300, 96, 300, 300);
+  }
 
   // The number, as large as fits
   const n = String(input.days);

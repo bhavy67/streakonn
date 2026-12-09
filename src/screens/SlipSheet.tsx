@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { ActionError, slip } from '../data/actions';
 import { DAY, headline } from '../domain/duration';
-import { activeRun, runDuration, streakStats, validateSlip } from '../domain/streak';
+import { petLostBySlip } from '../domain/pets';
+import { activeRun, displayName, runDuration, streakStats, validateSlip } from '../domain/streak';
+import { announce } from '../pets/moments';
 import type { HabitData } from '../hooks/useData';
 import { Sheet } from '../ui/Sheet';
 import { fromLocalInput, toLocalInput } from '../ui/time-input';
@@ -34,6 +36,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
     try {
       // A time in the current minute means "now".
       const when = at.getTime() > Date.now() ? new Date() : at;
+      const lost = petLostBySlip(data.habit, data.runs, when, Date.now());
       await slip(data.habit.id, when, note);
       onClose();
       // Best after the slip: the active run counts only up to the slip time.
@@ -42,7 +45,8 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
       const body = ended >= DAY && ended >= prevBest ? `That was your best yet: ${headline(ended)}.`
         : prevBest >= DAY ? `Your best is still ${headline(prevBest)}.`
         : 'Day one starts now.';
-      showToast({ title: 'Back on.', body });
+      if (lost) announce({ kind: 'loss', pet: lost, habitName: displayName(data.habit) });
+      else showToast({ title: 'Back on.', body });
     } catch (err) {
       setError(err instanceof ActionError ? err.message : 'Something went wrong. Try again.');
       setBusy(false);

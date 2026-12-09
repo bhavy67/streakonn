@@ -138,3 +138,33 @@ export function meadowOf(habit: Habit, runs: readonly Run[], now: number): Meado
   const pets = sortRuns(runs).flatMap((r) => petsOfRun(habit, r, now));
   return { released: pets.filter((p) => p.state === 'released'), lost: pets.filter((p) => p.state === 'lost') };
 }
+
+/** The pet a slip at `at` would lose, if any. Pure: nothing is stored. */
+export function petLostBySlip(habit: Habit, runs: readonly Run[], at: Date, now: number): Pet | undefined {
+  const active = runs.find((r) => r.endAt === null);
+  if (!active) return undefined;
+  return petsOfRun(habit, { ...active, endAt: at.toISOString() }, now).find((p) => p.state === 'lost');
+}
+
+/** A release that is due to be shown, and the count to remember once it has been. */
+export interface ReleaseDue {
+  pet?: Pet;
+  mark: number;
+}
+
+/**
+ * Decides whether to celebrate a release for an active run.
+ * `seen` is how many releases of this run were already shown; undefined = never looked.
+ * A run seen for the first time only celebrates a release from the last two days,
+ * so an old streak or an imported backup doesn't throw a burst of old news.
+ */
+export function releaseDue(habit: Habit, run: Run, seen: number | undefined, now: number): ReleaseDue {
+  if (run.endAt !== null || habit.archivedAt) return { mark: seen ?? 0 };
+  const ms = runDuration(run, now);
+  const count = Math.floor(ms / (PET_DAYS * DAY));
+  if (count === 0) return { mark: seen ?? 0 };
+  const latest = petsOfRun(habit, run, now).filter((p) => p.state === 'released').pop();
+  const recent = ms - count * PET_DAYS * DAY < 2 * DAY;
+  if (seen === undefined) return { pet: recent ? latest : undefined, mark: count };
+  return { pet: count > seen ? latest : undefined, mark: Math.max(count, seen) };
+}

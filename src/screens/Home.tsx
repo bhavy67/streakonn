@@ -37,6 +37,7 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
       <header className="topbar">
         <div className="wordmark">streakonn <span className="on-dot" aria-hidden="true" /></div>
         <nav className="topbar-actions">
+          <Link to="/meadow" className="icon-btn" aria-label="Meadow"><Icon name="leaf" /></Link>
           <Link to="/insights" className="icon-btn" aria-label="Insights"><Icon name="chart" /></Link>
           <Link to="/settings" className="icon-btn" aria-label="Settings"><Icon name="settings" /></Link>
         </nav>

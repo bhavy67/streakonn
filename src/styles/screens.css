@@ -210,3 +210,17 @@ button.row:hover { background: var(--surface-2); }
 .cards { padding-bottom: 88px; }
 .hero .counter-xl { font-size: clamp(40px, 12vw, 60px); }
 .hero .counter-xl-sub { font-size: clamp(24px, 7vw, 32px); margin-top: 4px; }
+
+/* ---------- Moments and Meadow ---------- */
+.moment { text-align: center; }
+.moment-art { width: 168px; margin: 4px auto 8px; }
+.moment .sheet-actions { margin-top: 14px; }
+.share-art { position: absolute; left: -9999px; top: 0; width: 240px; visibility: hidden; }
+.page-title { font-size: 28px; letter-spacing: -0.03em; margin: 8px 0 8px; }
+.meadow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 560px) { .meadow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.meadow-pet { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 12px 12px 14px; text-align: center; }
+.meadow-pet figcaption b { display: block; font-weight: 600; letter-spacing: -0.01em; }
+.meadow-pet figcaption span { font-size: 13px; color: var(--ink-2); }
+.meadow-lost { display: flex; align-items: center; gap: 12px; justify-content: flex-start; }
+.meadow-star { width: 44px; flex: none; }

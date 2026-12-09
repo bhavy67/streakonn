@@ -55,7 +55,11 @@ export async function slipAt(page: Page, at: Date, note?: string) {
   await d.getByLabel('When').fill(local(at));
   if (note) await d.getByLabel(/What happened/).fill(note);
   await d.getByRole('button', { name: 'Switch back on' }).click();
-  await expect(page.locator('.toast', { hasText: 'Back on.' }).first()).toBeVisible();
+  // A pet that had hatched is lost, and that has its own sheet. Otherwise a toast says "Back on."
+  const lost = page.getByRole('button', { name: 'Meet the next egg' });
+  const toast = page.locator('.toast', { hasText: 'Back on.' }).first();
+  await expect(lost.or(toast)).toBeVisible();
+  if (await lost.isVisible()) await lost.click();
 }
 
 export async function openMenu(page: Page) {

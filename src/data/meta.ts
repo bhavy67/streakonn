@@ -9,6 +9,8 @@ export const MetaKey = {
   reminders: 'reminders',
   /** `milestoneSeen:<runId>` → highest milestone (days) already shown for that run */
   milestoneSeen: (runId: string) => `milestoneSeen:${runId}`,
+  /** `petsSeen:<runId>` → how many releases of that run were already shown */
+  petsSeen: (runId: string) => `petsSeen:${runId}`,
   /** `weekKept:<runId>:<monday>` → the user chose to keep going after a short week */
   weekKept: (runId: string, week: string) => `weekKept:${runId}:${week}`,
 } as const;

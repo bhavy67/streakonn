@@ -35,3 +35,50 @@ test('pets: two-tap create, growth on the card, rename, and a slip loses the pet
   await expect(page.getByText('Hatches tomorrow').first()).toBeVisible();
   check();
 });
+
+test('pets: release at day 21, loss on a slip, and the Meadow keeps both', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/');
+
+  // 21 days and an hour ago: the first pet was just released.
+  await createStreak(page, { name: 'Reading', quick: true, startAt: new Date(Date.now() - 21 * DAY - 3_600_000) });
+  const release = sheet(page);
+  await expect(release.getByRole('heading', { name: /is all grown\./ })).toBeVisible();
+  await release.getByRole('button', { name: 'Keep going' }).click();
+
+  // It is shown once: a reload says nothing.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /is all grown\./ })).toHaveCount(0);
+
+  // A second streak, 9 days in. A slip loses its pet.
+  await createStreak(page, { name: 'Smoking', quick: true, startAt: new Date(Date.now() - 9 * DAY - 60_000) });
+  await page.getByRole('button', { name: 'I slipped' }).first().click();
+  await sheet(page).getByRole('button', { name: 'Switch back on' }).click();
+  await expect(sheet(page).getByRole('heading', { name: /is gone\./ })).toBeVisible();
+  await expect(sheet(page)).toContainText('day 9 of 21');
+  await sheet(page).getByRole('button', { name: 'Meet the next egg' }).click();
+
+  // The Meadow has the released pet and the lost one.
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await page.getByRole('link', { name: 'Meadow' }).click();
+  await expect(page.getByRole('heading', { name: 'Released' })).toBeVisible();
+  await expect(page.locator('.meadow-pet')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Gone' })).toBeVisible();
+  await expect(page.locator('.meadow-lost')).toContainText('stopped at day 9');
+  check();
+});
+
+test('pets: the share card can carry the pet', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/');
+  await createStreak(page, { name: 'Gym', quick: true, startAt: new Date(Date.now() - 5 * DAY - 60_000) });
+  await page.goto(page.url() + '?share=1');
+  const d = sheet(page);
+  await expect(d.getByRole('heading', { name: 'Share a card' })).toBeVisible();
+  const img = d.locator('.share-preview img');
+  await expect(img).toBeVisible();
+  const withPet = await img.getAttribute('src');
+  await d.getByLabel(/sits on the card/).uncheck();
+  await expect.poll(async () => img.getAttribute('src')).not.toBe(withPet);
+  check();
+});

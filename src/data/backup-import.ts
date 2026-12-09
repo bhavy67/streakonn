@@ -74,7 +74,7 @@ export async function restoreBackup(b: Backup): Promise<void> {
   await db.transaction('rw', db.habits, db.runs, db.checkIns, db.meta, async () => {
     await Promise.all([db.habits.clear(), db.runs.clear(), db.checkIns.clear()]);
     // Per-run keys (milestones seen, weeks kept) belong to the data being replaced.
-    const runKeys = (await db.meta.toCollection().primaryKeys()).filter((k) => /^(milestoneSeen|weekKept):/.test(String(k)));
+    const runKeys = (await db.meta.toCollection().primaryKeys()).filter((k) => /^(milestoneSeen|weekKept|petsSeen):/.test(String(k)));
     await db.meta.bulkDelete(runKeys);
     await db.habits.bulkAdd(b.habits);
     await db.runs.bulkAdd(b.runs);
