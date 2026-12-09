@@ -193,3 +193,20 @@ button.row:hover { background: var(--surface-2); }
 .switch-row-in small { max-width: 32em; }
 .group-note-solo { margin-top: 0; }
 .time-input { font: 500 15px var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+
+/* ---------- Pet card and hero ---------- */
+.pet-row { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.pet-art { width: 92px; flex: none; }
+.pet-info { min-width: 0; }
+.pet-day { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.pet-day span { font-size: 16px; font-weight: 400; color: var(--ink-3); letter-spacing: 0; }
+.pet-small { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+.card.is-paused .pet-day { color: var(--ink-2); }
+.hero-pet { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 22px; }
+.hero-pet-art { width: min(52vw, 200px); }
+.hero-pet-name { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; padding: 4px 10px; border-radius: 10px; }
+.hero-pet-sub { font-size: 14px; color: var(--ink-2); }
+.hero-pet .pet-steps { width: min(100%, 320px); }
+.cards { padding-bottom: 88px; }
+.hero .counter-xl { font-size: clamp(40px, 12vw, 60px); }
+.hero .counter-xl-sub { font-size: clamp(24px, 7vw, 32px); margin-top: 4px; }

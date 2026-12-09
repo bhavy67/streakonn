@@ -59,7 +59,7 @@ export function CheckInPanel({ data, model, now, onSlip }: {
           <p className="checkin-q">{c.question}</p>
           <div className="checkin-btns">
             <button className="btn btn-primary" onClick={() => checkIn(habit.id, today)}>{c.yes}</button>
-            <button className="btn" onClick={habit.weeklyTarget ? () => checkIn(habit.id, today, new Date(), 'rest') : onSlip}>{c.no}</button>
+            <button className="btn btn-quiet" onClick={habit.weeklyTarget ? () => checkIn(habit.id, today, new Date(), 'rest') : onSlip}>{c.no}</button>
           </div>
         </>
       )}

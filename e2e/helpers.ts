@@ -25,9 +25,12 @@ export async function createStreak(page: Page, s: NewStreak) {
   const start = page.getByRole('button', { name: /^(Start your first streak|New streak)$/ }).first();
   await start.click();
   const d = sheet(page);
-  await d.getByRole('button', { name: s.kind === 'build' ? 'Building' : 'Quitting' }).click();
   if (s.quick) await d.getByRole('button', { name: s.name, exact: true }).click();
-  else await d.getByLabel('Name').fill(s.name);
+  else {
+    await d.getByLabel('Or your own').fill(s.name);
+    await d.getByRole('button', { name: s.kind === 'build' ? 'Building' : 'Quitting' }).click();
+  }
+  if (s.weeklyTarget || s.alias !== undefined || s.startAt) await d.getByRole('button', { name: 'More options' }).click();
   if (s.weeklyTarget) {
     await d.getByRole('button', { name: 'Some days a week' }).click();
     await d.getByRole('button', { name: `${s.weeklyTarget}× a week` }).click();

@@ -221,3 +221,14 @@ dialog.sheet::backdrop { background: var(--scrim); }
 }
 .share-preview img { width: 100%; height: 100%; display: block; }
 .switch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- Pets ---------- */
+.btn-quiet { background: transparent; border-color: transparent; color: var(--ink-2); flex: 0 0 auto !important; padding: 0 12px; }
+.checkin-btns:has(.btn-quiet) .btn-primary { flex: 1 1 auto; min-height: 48px; }
+.more-toggle { display: block; margin: 2px 0 14px; padding: 6px 2px; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.pet-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.pet-picker button { border: 1px solid var(--border); border-radius: 16px; padding: 6px; background: var(--surface); }
+.pet-picker button[aria-pressed='true'] { border-color: var(--ink); background: var(--surface-2); box-shadow: 0 0 0 1px var(--ink); }
+.pet-steps { display: grid; grid-template-columns: repeat(21, 1fr); gap: 3px; margin-top: 12px; }
+.pet-steps span { height: 5px; border-radius: 3px; background: var(--surface-2); }
+.pet-steps span.on { background: var(--ink); }

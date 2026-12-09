@@ -18,10 +18,15 @@ import { Counter } from '../ui/Counter';
 import { dayModel, dayState, dayStateLabel, type DayModel } from '../ui/days';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
+import { PetArt } from '../pets/Pet';
+import { PetProgress } from '../pets/PetProgress';
+import { petOf } from '../pets/usePet';
+import { PET_DAYS } from '../domain/pets';
 import { HabitSheet } from './HabitSheet';
+import { RenamePetSheet } from './RenamePetSheet';
 import { SlipSheet } from './SlipSheet';
 
-type Panel = null | 'menu' | 'edit' | 'slip' | 'delete' | 'share';
+type Panel = null | 'menu' | 'edit' | 'slip' | 'delete' | 'share' | 'rename';
 
 // The canvas card code loads only when someone shares.
 const ShareSheet = lazy(() => import('./ShareSheet'));
@@ -57,6 +62,8 @@ function Detail({ data }: { data: HabitData }) {
   const close = () => setPanel(null);
   const act = (fn: () => Promise<void>) => () => { void fn(); close(); };
   const canShare = days >= 1;
+  const pet = petOf(data, model, now);
+  const released = pet ? pet.chapter - 1 : 0;
 
   // A milestone toast links here with ?share=1.
   useEffect(() => {
@@ -73,6 +80,17 @@ function Detail({ data }: { data: HabitData }) {
       </header>
 
       <section className="hero">
+        {pet && (
+          <div className="hero-pet">
+            <div className="hero-pet-art"><PetArt species={pet.species} stage={pet.stage} growth={pet.growth} mood={pet.mood} label={`${pet.name}, ${pet.day} of ${PET_DAYS} days`} /></div>
+            <button className="hero-pet-name" onClick={() => setPanel('rename')} aria-label={`Rename ${pet.name}`}>{pet.name}</button>
+            <div className="hero-pet-sub">
+              {pet.mood === 'asleep' ? 'Asleep while paused' : pet.day === 0 ? 'Hatches tomorrow' : `Day ${pet.day} of ${PET_DAYS}`}
+              {released > 0 && ` · ${released} released`}
+            </div>
+            <PetProgress day={pet.day} />
+          </div>
+        )}
         <div className="label"><span className="on-dot" aria-hidden="true" />{habit.name} · {paused ? 'Paused' : c.counterLabel}</div>
         <Counter ms={stats.current} size="xl" />
         {active && (
@@ -146,6 +164,7 @@ function Detail({ data }: { data: HabitData }) {
         </div>
       </Sheet>
 
+      {pet && <RenamePetSheet key={pet.key} pet={pet} open={panel === 'rename'} onClose={close} />}
       <HabitSheet mode="edit" data={data} open={panel === 'edit'} onClose={close} />
       {panel === 'share' && <Suspense fallback={null}><ShareSheet data={data} open onClose={close} /></Suspense>}
       <SlipSheet data={data} open={panel === 'slip'} onClose={close} />

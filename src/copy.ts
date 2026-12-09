@@ -1,3 +1,4 @@
+import { PET_DAYS, type Pet } from './domain/pets';
 import type { Habit, HabitKind } from './domain/types';
 
 export const kindCopy: Record<HabitKind, {
@@ -19,7 +20,23 @@ export function checkInCopy(habit: Pick<Habit, 'kind' | 'weeklyTarget'>) {
 
 export const targetLabel = (n: number) => `${n}× a week`;
 
-export const quickPicks: Record<HabitKind, string[]> = {
-  quit: ['Sugar', 'Porn', 'Smoking', 'Alcohol', 'Social media'],
-  build: ['Gym', 'Reading', 'Wake up early', 'Meditation', 'Walk'],
-};
+/** Ideas shown in the new-streak sheet. Picking one also sets the kind. */
+export const quickPicks: { name: string; kind: HabitKind }[] = [
+  { name: 'Gym', kind: 'build' },
+  { name: 'Sugar', kind: 'quit' },
+  { name: 'Reading', kind: 'build' },
+  { name: 'Smoking', kind: 'quit' },
+  { name: 'Wake up early', kind: 'build' },
+  { name: 'Social media', kind: 'quit' },
+  { name: 'Meditation', kind: 'build' },
+  { name: 'Alcohol', kind: 'quit' },
+  { name: 'Walk', kind: 'build' },
+  { name: 'Porn', kind: 'quit' },
+];
+
+/** The two lines a pet's card shows: a big one and a small one. */
+export function petLines(pet: Pick<Pet, 'state' | 'day' | 'name' | 'mood'>, streak: string): { big: string; of?: string; small: string } {
+  if (pet.mood === 'asleep') return { big: 'Asleep', small: `${pet.name} waits while you're paused` };
+  if (pet.day === 0) return { big: 'Egg', small: 'Hatches tomorrow' };
+  return { big: `Day ${pet.day}`, of: ` of ${PET_DAYS}`, small: `${pet.name}${pet.mood === 'hungry' ? ' is hungry' : ''} · ${streak}` };
+}

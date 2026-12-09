@@ -42,5 +42,5 @@ test('archive hides a streak; restore brings it back', async ({ page }) => {
   await page.getByRole('link', { name: /Smoking/ }).click();
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   await page.getByRole('link', { name: 'Streaks' }).click();
-  await expect(page.locator('.card', { hasText: 'Smoking' })).toContainText('2d');
+  await expect(page.locator('.card', { hasText: 'Smoking' })).toContainText('Off it for 2 days');
 });

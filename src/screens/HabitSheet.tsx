@@ -1,10 +1,12 @@
 import { startOfDay, subDays } from 'date-fns';
 import { useState } from 'react';
 import { kindCopy, quickPicks, targetLabel } from '../copy';
+import { SPECIES } from '../domain/pets';
 import { ActionError, createHabit, editStart, updateHabit } from '../data/actions';
 import { headline } from '../domain/duration';
 import { activeRun, validateStart } from '../domain/streak';
-import type { HabitKind } from '../domain/types';
+import type { HabitKind, PetSpecies } from '../domain/types';
+import { PetPicker } from '../pets/PetPicker';
 import type { HabitData } from '../hooks/useData';
 import { Sheet } from '../ui/Sheet';
 import { fromLocalInput, toLocalInput } from '../ui/time-input';
@@ -36,9 +38,12 @@ function HabitForm(props: Props) {
   const [target, setTarget] = useState<number | undefined>(editing?.habit.weeklyTarget);
   const [hidden, setHidden] = useState(Boolean(editing?.habit.private));
   const [alias, setAlias] = useState(editing?.habit.alias ?? '');
+  const [pet, setPet] = useState<PetSpecies>(() => editing?.habit.pet ?? SPECIES[Math.floor(Math.random() * SPECIES.length)]!);
+  const [more, setMore] = useState(Boolean(editing));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const picked = quickPicks.some((q) => q.name === name && q.kind === kind);
   const now = Date.now();
   const start = earlier ? fromLocalInput(startInput) : new Date(now);
   const startError = earlier ? validateStart(editing?.runs ?? [], start, now) : null;
@@ -51,12 +56,12 @@ function HabitForm(props: Props) {
     setError(null);
     try {
       if (props.mode === 'new') {
-        const id = await createHabit({ name, kind, weeklyTarget: target, startAt: start, backfill: earlier && backfill });
+        const id = await createHabit({ name, kind, weeklyTarget: target, pet, startAt: start, backfill: earlier && backfill });
         if (hidden) await updateHabit(id, { private: true, alias });
         props.onClose();
         props.onCreated(id);
       } else {
-        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target, private: hidden, alias });
+        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target, private: hidden, alias, pet });
         // Compare the inputs, not instants: the input drops seconds and would shift an untouched start.
         if (active && startInput !== initialStart) {
           await editStart(props.data.habit.id, start);
@@ -78,25 +83,37 @@ function HabitForm(props: Props) {
     <form onSubmit={submit} noValidate>
       <h2 className="sheet-title" style={{ marginBottom: 16 }}>{props.mode === 'new' ? 'New streak' : 'Edit streak'}</h2>
 
-      <div className="seg" role="group" aria-label="Kind">
-        {(['quit', 'build'] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{kindCopy[k].kindLabel}</button>
-        ))}
-      </div>
-
       {props.mode === 'new' && (
-        <div className="chips" role="group" aria-label="Quick picks">
-          {quickPicks[kind].map((p) => (
-            <button key={p} type="button" className="chip" aria-pressed={name === p} onClick={() => setName(p)}>{p}</button>
+        <div className="chips" role="group" aria-label="Ideas">
+          {quickPicks.map((p) => (
+            <button key={p.name} type="button" className="chip" aria-pressed={name === p.name} onClick={() => { setName(p.name); setKind(p.kind); if (p.kind === 'quit') setTarget(undefined); }}>{p.name}</button>
           ))}
         </div>
       )}
 
       <label className="field">
-        <span className="label">Name</span>
+        <span className="label">{props.mode === 'new' ? 'Or your own' : 'Name'}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={kind === 'quit' ? 'What are you quitting?' : 'What are you building?'} autoComplete="off" />
       </label>
 
+      {(props.mode === 'edit' || (name.trim() !== '' && !picked)) && (
+        <div className="seg" role="group" aria-label="Kind">
+          {(['quit', 'build'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{kindCopy[k].kindLabel}</button>
+          ))}
+        </div>
+      )}
+
+      <span className="label section-label">Your pet</span>
+      <PetPicker value={pet} onChange={setPet} />
+
+      {props.mode === 'new' && (
+        <button type="button" className="more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? 'Fewer options' : 'More options'}
+        </button>
+      )}
+
+      {more && <>
       <label className="switch-row">
         <span>Private name<small>Home and notifications show another name</small></span>
         <input type="checkbox" className="switch" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
@@ -151,6 +168,8 @@ function HabitForm(props: Props) {
           )}
         </>
       )}
+
+      </>}
 
       {error && <p className="field-error">{error}</p>}
       <button className="btn btn-ink btn-block" disabled={busy || !name.trim() || Boolean(startError)} style={{ marginTop: 8 }}>
