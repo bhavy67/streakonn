@@ -48,8 +48,8 @@ export async function createStreak(page: Page, s: NewStreak) {
   await page.waitForURL(/\/s\//);
 }
 
-/** Records a slip from the streak's screen. */
-export async function slipAt(page: Page, at: Date, note?: string) {
+/** Records a slip from the streak's screen. Returns what the app said: the pet sheet or the toast. */
+export async function slipAt(page: Page, at: Date, note?: string): Promise<string> {
   await page.locator('.btn-block', { hasText: /I slipped|Missed|Start again/ }).last().click();
   const d = sheet(page);
   await d.getByLabel('When').fill(local(at));
@@ -59,7 +59,12 @@ export async function slipAt(page: Page, at: Date, note?: string) {
   const lost = page.getByRole('button', { name: 'Meet the next egg' });
   const toast = page.locator('.toast', { hasText: 'Back on.' }).first();
   await expect(lost.or(toast)).toBeVisible();
-  if (await lost.isVisible()) await lost.click();
+  if (await lost.isVisible()) {
+    const said = await sheet(page).innerText();
+    await lost.click();
+    return said;
+  }
+  return toast.innerText();
 }
 
 export async function openMenu(page: Page) {

@@ -45,7 +45,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
       const body = ended >= DAY && ended >= prevBest ? `That was your best yet: ${headline(ended)}.`
         : prevBest >= DAY ? `Your best is still ${headline(prevBest)}.`
         : 'Day one starts now.';
-      if (lost) announce({ kind: 'loss', pet: lost, habitName: displayName(data.habit) });
+      if (lost) announce({ kind: 'loss', pet: lost, habitName: displayName(data.habit), note: ended >= DAY || prevBest >= DAY ? body : undefined });
       else showToast({ title: 'Back on.', body });
     } catch (err) {
       setError(err instanceof ActionError ? err.message : 'Something went wrong. Try again.');

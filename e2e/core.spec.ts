@@ -11,8 +11,8 @@ test('create, check in, slip and keep history', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByText('Checked in today')).toBeVisible();
 
-  await slipAt(page, new Date(Date.now() - 10 * DAY), 'Birthday cake');
-  await expect(page.locator('.toast').first()).toContainText('best yet: 30 days');
+  const said = await slipAt(page, new Date(Date.now() - 10 * DAY), 'Birthday cake');
+  expect(said).toContain('best yet: 30 days');
   await expect(page.getByText('Past stretches')).toBeVisible();
   await expect(page.getByText('Birthday cake')).toBeVisible();
   await expect(page.locator('.stat', { hasText: 'Tries' })).toContainText('2');

@@ -7,7 +7,7 @@ import { PetArt } from './Pet';
 /** The two moments a pet has: it is released, or it is lost. Shown one at a time. */
 export type Moment =
   | { kind: 'release'; pet: Pet; habitId: string; habitName: string }
-  | { kind: 'loss'; pet: Pet; habitName: string };
+  | { kind: 'loss'; pet: Pet; habitName: string; /** Good news worth keeping, such as a best streak. */ note?: string };
 
 let queue: Moment[] = [];
 const listeners = new Set<() => void>();
@@ -51,6 +51,7 @@ export function PetMoments() {
           <div className="moment-art"><PetArt species={m.pet.species} stage={m.pet.stage} lost label={`${m.pet.name} is gone`} /></div>
           <h2 className="sheet-title">{m.pet.name} is gone.</h2>
           <p className="sheet-text">It stopped at day {m.pet.day} of {PET_DAYS}. Your history is safe, and so is every pet you already set free. A new egg is waiting.</p>
+          {m.note && <p className="sheet-text">{m.note}</p>}
           <div className="sheet-actions">
             <button className="btn btn-ink btn-block" onClick={dismiss}>Meet the next egg</button>
           </div>
