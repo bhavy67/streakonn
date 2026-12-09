@@ -4,7 +4,7 @@ Streak tracker for the things you're quitting and the things you're building. Li
 
 Local-first: no account, no backend. Your data stays on your device.
 
-Status: in design.
+Status: v1 in build.
 
 ![Design preview](docs/design-preview.png)
 
@@ -13,6 +13,27 @@ See:
 - [`docs/DESIGN.md`](docs/DESIGN.md): visual identity and design language
 - [`docs/BACKLOG.md`](docs/BACKLOG.md): ideas kept for later
 - [`docs/design-preview.html`](docs/design-preview.html): static mock of the key screens
+
+## Development
+
+```bash
+npm install        # also enables the repo's git hooks
+npm run dev        # http://localhost:5173
+npm test           # domain and data tests (Vitest)
+npm run build      # typecheck + production build with service worker
+```
+
+Stack: React, TypeScript, Vite, Dexie (IndexedDB), zod (backup validation), date-fns, vite-plugin-pwa.
+
+```
+src/
+  domain/    pure streak and time logic, unit tested
+  data/      IndexedDB schema, actions, backup export/import
+  hooks/     shared clock, live queries, theme
+  ui/        shared components (Counter, Sheet, DayDots, toasts)
+  screens/   Home, StreakDetail, Settings, Welcome, sheets
+  styles/    tokens, base, components, screens
+```
 
 ## Platforms
 - Web: installable, offline-capable PWA

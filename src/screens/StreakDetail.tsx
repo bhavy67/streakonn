@@ -1,0 +1,173 @@
+import { addDays, eachMonthOfInterval, endOfMonth, format, getISODay, startOfMonth } from 'date-fns';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { kindCopy } from '../copy';
+import { checkIn, clearCheckIn, deleteHabit, moveHabit } from '../data/actions';
+import { fromDateKey, toDateKey } from '../domain/dates';
+import { DAY, headline, splitDuration } from '../domain/duration';
+import { milestoneLabel, nextMilestone } from '../domain/milestones';
+import { runDuration, sortRuns, streakStats } from '../domain/streak';
+import { useHabitData, type HabitData } from '../hooks/useData';
+import { useNow } from '../hooks/useNow';
+import { CheckInPanel } from '../ui/CheckInPanel';
+import { ConfirmSheet } from '../ui/ConfirmSheet';
+import { Counter } from '../ui/Counter';
+import { dayModel, dayState, dayStateLabel, type DayModel } from '../ui/days';
+import { Icon } from '../ui/Icon';
+import { Sheet } from '../ui/Sheet';
+import { HabitSheet } from './HabitSheet';
+import { SlipSheet } from './SlipSheet';
+
+type Panel = null | 'menu' | 'edit' | 'slip' | 'delete';
+
+export function StreakDetail() {
+  const { id } = useParams();
+  const data = useHabitData(id);
+  if (data === undefined) return null;
+  if (data === null) {
+    return (
+      <main className="page page-narrow">
+        <header className="topbar"><Link to="/" className="back-link"><Icon name="back" size={18} />Streaks</Link></header>
+        <div className="empty"><h1>This streak doesn't exist.</h1><p>It may have been deleted.</p></div>
+      </main>
+    );
+  }
+  return <Detail data={data} />;
+}
+
+function Detail({ data }: { data: HabitData }) {
+  const now = useNow();
+  const navigate = useNavigate();
+  const [panel, setPanel] = useState<Panel>(null);
+  const { habit, runs, checkIns } = data;
+  const stats = streakStats(runs, checkIns, now);
+  const model = dayModel(runs, checkIns, now);
+  const sorted = sortRuns(runs);
+  const active = sorted.find((r) => r.endAt === null);
+  const days = splitDuration(stats.current).totalDays;
+  const c = kindCopy[habit.kind];
+  const close = () => setPanel(null);
+
+  return (
+    <main className="page page-narrow">
+      <header className="topbar">
+        <Link to="/" className="back-link"><Icon name="back" size={18} />Streaks</Link>
+        <button className="icon-btn" aria-label="More actions" onClick={() => setPanel('menu')}><Icon name="more" /></button>
+      </header>
+
+      <section className="hero">
+        <div className="label"><span className="on-dot" aria-hidden="true" />{habit.name} · {c.counterLabel}</div>
+        <Counter ms={stats.current} size="xl" />
+        {active && (
+          <p className="hero-sub">
+            Since {format(new Date(active.startAt), "d MMM yyyy, h:mm a")}. Next milestone: {milestoneLabel(nextMilestone(days))}.
+          </p>
+        )}
+        <CheckInPanel habit={habit} todayKey={model.todayKey} done={model.done.has(model.todayKey)} onSlip={() => setPanel('slip')} />
+      </section>
+
+      <div className="stats">
+        <Stat label="Current" ms={stats.current} />
+        <Stat label="Best" ms={stats.best} />
+        <Stat label="Total" ms={stats.total} />
+        <div className="stat"><div className="label">Tries</div><div className="stat-v">{stats.attempts}</div></div>
+      </div>
+
+      <section className="section">
+        <div className="section-head"><h2>Calendar</h2>{stats.checkInRate !== null && <span className="label">{Math.round(stats.checkInRate * 100)}% checked in</span>}</div>
+        <Months habitId={habit.id} model={model} now={now} />
+        <p className="cal-hint">Tap a day in the current stretch to mark or clear it.</p>
+      </section>
+
+      {sorted.length > 1 && (
+        <section className="section">
+          <div className="section-head"><h2>Past stretches</h2></div>
+          <div className="runs">
+            {sorted.filter((r) => r.endAt).reverse().map((r) => (
+              <div className="run-row" key={r.id}>
+                <div>
+                  <div>{format(new Date(r.startAt), 'd MMM')} – {format(new Date(r.endAt!), 'd MMM yyyy')}</div>
+                  {r.note && <div className="note">{r.note}</div>}
+                </div>
+                <div className="mono">{headline(runDuration(r, now))}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <button className="btn btn-block" onClick={() => setPanel('slip')}>{c.no}</button>
+
+      <Sheet open={panel === 'menu'} onClose={close} label="Streak actions">
+        <h2 className="sheet-title" style={{ marginBottom: 12 }}>{habit.name}</h2>
+        <div className="sheet-actions">
+          <button className="btn btn-block" onClick={() => setPanel('edit')}>Edit name, kind or start</button>
+          <button className="btn btn-block" onClick={() => { void moveHabit(habit.id, -1); close(); }}>Move up on home</button>
+          <button className="btn btn-block" onClick={() => { void moveHabit(habit.id, 1); close(); }}>Move down on home</button>
+          <button className="btn btn-block" style={{ color: 'var(--danger)' }} onClick={() => setPanel('delete')}>Delete streak</button>
+        </div>
+      </Sheet>
+
+      <HabitSheet mode="edit" data={data} open={panel === 'edit'} onClose={close} />
+      <SlipSheet data={data} open={panel === 'slip'} onClose={close} />
+      <ConfirmSheet
+        open={panel === 'delete'} onClose={close} danger
+        title={`Delete ${habit.name}?`} confirmLabel="Delete for good"
+        onConfirm={async () => { await deleteHabit(habit.id); navigate('/', { replace: true }); }}
+      >
+        Its {stats.attempts === 1 ? 'history' : `${stats.attempts} stretches`} and check-ins are removed from this device. This can't be undone.
+      </ConfirmSheet>
+    </main>
+  );
+}
+
+function Stat({ label, ms }: { label: string; ms: number }) {
+  const days = Math.floor(ms / DAY);
+  const value = days >= 1 ? <>{days}<small>d</small></> : <>{Math.floor(ms / 3_600_000)}<small>h</small></>;
+  return <div className="stat"><div className="label">{label}</div><div className="stat-v">{value}</div></div>;
+}
+
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** Month grids from the current month back to the first stretch. */
+function Months({ habitId, model, now }: { habitId: string; model: DayModel; now: number }) {
+  if (!model.firstKey) return null;
+  const months = eachMonthOfInterval({ start: fromDateKey(model.firstKey), end: new Date(now) }).reverse();
+
+  const toggle = async (key: string) => {
+    if (model.done.has(key)) await clearCheckIn(habitId, key);
+    else await checkIn(habitId, key);
+  };
+
+  return (
+    <div className="months">
+      {months.map((m) => {
+        const first = startOfMonth(m);
+        const lead = getISODay(first) - 1;
+        const count = endOfMonth(m).getDate();
+        return (
+          <div className="month" key={m.toISOString()}>
+            <h3>{format(m, 'MMMM yyyy')}</h3>
+            <div className="cal">
+              {WEEKDAYS.map((w, i) => <span className="wd" key={i} aria-hidden="true">{w}</span>)}
+              {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
+              {Array.from({ length: count }, (_, i) => {
+                const key = toDateKey(addDays(first, i));
+                const future = key > model.todayKey;
+                const state = dayState(model, key);
+                const editable = !future && model.activeKey !== undefined && key >= model.activeKey;
+                const label = `${format(addDays(first, i), 'd MMMM')}: ${future ? 'upcoming' : dayStateLabel[state]}`;
+                const dot = <span className={`day is-${future ? 'before' : state}`} />;
+                return editable ? (
+                  <button key={key} className="cal-cell" aria-label={`${label}. Tap to ${state === 'done' ? 'clear' : 'mark as checked in'}`} aria-pressed={state === 'done'} onClick={() => toggle(key)}>{dot}</button>
+                ) : (
+                  <span key={key} className={`cal-cell${future ? ' is-out' : ''}`} aria-label={label} role="img">{dot}</span>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

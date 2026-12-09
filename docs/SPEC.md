@@ -1,6 +1,6 @@
 # StreakOnn: v1 product spec
 
-Status: draft for review. Owner: Bhavy Ladani.
+Status: v1 in build. Owner: Bhavy Ladani.
 
 ## 1. What it is
 
@@ -100,7 +100,8 @@ Invariants:
 - Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
 - **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`.
 - **Import**: validates the file (zod), shows what it contains ("3 streaks, 412 check-ins"), then replaces all current data after confirmation. Merge is in the backlog.
-- **Backup nudge**: if there is at least one streak and no export in 30 days, a dismissible line on Home: "Last backup: never. Export a copy." Dismiss snoozes 30 days.
+- **Backup nudge**: once the oldest streak is a week old and there has been no export in 30 days, a dismissible line on Home: "Last backup: never. Export a copy." "Later" snoozes 30 days. (Waiting a week avoids nagging brand-new users.)
+- Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
 - **Erase all data**: in Settings, two-step confirm.
 
 ### 4.7 Settings
@@ -146,7 +147,7 @@ Play Store checklist (when we get there): developer account fee, privacy policy 
 | Validation | zod | Import files are untrusted input |
 | Dates | date-fns | Tree-shakeable, local calendar maths |
 | PWA | vite-plugin-pwa | Manifest + service worker with precache |
-| Styling | CSS Modules + CSS custom properties (tokens) | No runtime cost; themes are a token swap |
+| Styling | Plain CSS split into tokens / base / components / screens, with custom properties | No runtime cost; themes are a token swap; small enough that modules add only boilerplate |
 | Tests | Vitest, for `src/domain/` only | The time logic is where bugs hide; UI is checked by hand on devices |
 | Android | Capacitor | Same codebase; native local notifications later |
 
@@ -163,7 +164,10 @@ src/
 
 See `BACKLOG.md`. Notably: privacy lock, reminders, sync, counts/targets, rest days, widgets, archive, merge import.
 
-## 10. Open questions
+## 10. Decisions log
 
-1. Build habits with rest days (gym 5x a week) break the streak on a "Missed". v1 accepts this; weekly targets are in the backlog. Confirm.
-2. Show the quick-pick "Porn" as is, or as "Adult content" for the store's content rating?
+- Build habits with rest days break the streak on "Missed" in v1; weekly targets and rest days are in the backlog. (Confirmed.)
+- The quick pick is labelled "Porn". Check the Play content rating questionnaire before release.
+- Milestones are recorded silently the first time a run is seen, so back-dated streaks and imports don't fire a burst of old milestones.
+- A slip day shows the slip marker in the calendar even if it was checked in.
+- Settings (with the zod validator) is lazy-loaded to keep the initial bundle under budget.

@@ -36,5 +36,9 @@ Everything considered and deliberately left out of v1. Pick from here when plann
 - Haptics on check-in and milestones (Android).
 - Localisation (Hindi first).
 
+## Engineering
+- Playwright smoke test of the main flows (create, back-date, check in, slip, export/import) once the UI settles.
+- Android export via Capacitor Filesystem/Share plugins (web download doesn't work in the WebView).
+
 ## Sharing
 - Share a milestone card as an image ("90 days. Still on."), designed in the app's visual language, generated on device.

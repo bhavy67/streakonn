@@ -1,0 +1,38 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect } from 'react';
+import { db } from '../data/db';
+import { MetaKey } from '../data/meta';
+import { splitDuration } from '../domain/duration';
+import { highestMilestone, milestoneLabel } from '../domain/milestones';
+import { runDuration } from '../domain/streak';
+import { useNow } from '../hooks/useNow';
+import { showToast } from '../ui/toast';
+
+/**
+ * Celebrates each milestone once per run. The first time a run is seen, its
+ * current milestone is recorded silently, so creating a back-dated streak or
+ * importing a backup doesn't trigger a burst of old milestones.
+ */
+export function MilestoneWatcher() {
+  const now = useNow();
+  const state = useLiveQuery(async () => {
+    const [habits, runs] = await Promise.all([db.habits.toArray(), db.runs.filter((r) => r.endAt === null).toArray()]);
+    const seen = await db.meta.bulkGet(runs.map((r) => MetaKey.milestoneSeen(r.id)));
+    return runs.map((run, i) => ({ run, name: habits.find((h) => h.id === run.habitId)?.name ?? '', seen: seen[i]?.value as number | undefined }));
+  }, []);
+
+  useEffect(() => {
+    if (!state) return;
+    for (const { run, name, seen } of state) {
+      const reached = highestMilestone(splitDuration(runDuration(run, now)).totalDays);
+      if (seen === undefined) {
+        void db.meta.put({ key: MetaKey.milestoneSeen(run.id), value: reached });
+      } else if (reached > seen) {
+        void db.meta.put({ key: MetaKey.milestoneSeen(run.id), value: reached });
+        showToast({ title: `${milestoneLabel(reached)}. Still on.`, body: name, milestone: true }, 8000);
+      }
+    }
+  }, [state, now]);
+
+  return null;
+}

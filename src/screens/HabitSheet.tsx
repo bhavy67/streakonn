@@ -1,0 +1,126 @@
+import { startOfDay, subDays } from 'date-fns';
+import { useState } from 'react';
+import { kindCopy, quickPicks } from '../copy';
+import { ActionError, createHabit, editStart, updateHabit } from '../data/actions';
+import { headline } from '../domain/duration';
+import { activeRun, validateStart } from '../domain/streak';
+import type { HabitKind } from '../domain/types';
+import type { HabitData } from '../hooks/useData';
+import { Sheet } from '../ui/Sheet';
+import { fromLocalInput, toLocalInput } from '../ui/time-input';
+
+type Props = { open: boolean; onClose: () => void } & (
+  | { mode: 'new'; onCreated: (id: string) => void }
+  | { mode: 'edit'; data: HabitData }
+);
+
+export function HabitSheet(props: Props) {
+  return (
+    <Sheet open={props.open} onClose={props.onClose} label={props.mode === 'new' ? 'New streak' : 'Edit streak'}>
+      <HabitForm {...props} />
+    </Sheet>
+  );
+}
+
+function HabitForm(props: Props) {
+  const editing = props.mode === 'edit' ? props.data : undefined;
+  const active = editing ? activeRun(editing.runs) : undefined;
+
+  const [kind, setKind] = useState<HabitKind>(editing?.habit.kind ?? 'quit');
+  const [name, setName] = useState(editing?.habit.name ?? '');
+  const [earlier, setEarlier] = useState(Boolean(editing));
+  const [initialStart] = useState(() =>
+    toLocalInput(active ? new Date(active.startAt) : startOfDay(subDays(new Date(), 7))));
+  const [startInput, setStartInput] = useState(initialStart);
+  const [backfill, setBackfill] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const now = Date.now();
+  const start = earlier ? fromLocalInput(startInput) : new Date(now);
+  const startError = earlier ? validateStart(editing?.runs ?? [], start, now) : null;
+  const already = earlier && !startError ? now - start.getTime() : 0;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (startError) return setError(startError);
+    setBusy(true);
+    setError(null);
+    try {
+      if (props.mode === 'new') {
+        const id = await createHabit({ name, kind, startAt: start, backfill: earlier && backfill });
+        props.onClose();
+        props.onCreated(id);
+      } else {
+        await updateHabit(props.data.habit.id, { name, kind });
+        // Compare the inputs, not instants: the input drops seconds and would shift an untouched start.
+        if (active && startInput !== initialStart) {
+          await editStart(props.data.habit.id, start);
+        }
+        props.onClose();
+      }
+    } catch (err) {
+      setError(err instanceof ActionError ? err.message : 'Something went wrong. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitLabel = props.mode === 'edit'
+    ? 'Save'
+    : already >= 60_000 ? `Start · ${headline(already)} already` : 'Start';
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h2 className="sheet-title" style={{ marginBottom: 16 }}>{props.mode === 'new' ? 'New streak' : 'Edit streak'}</h2>
+
+      <div className="seg" role="group" aria-label="Kind">
+        {(['quit', 'build'] as const).map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{kindCopy[k].kindLabel}</button>
+        ))}
+      </div>
+
+      {props.mode === 'new' && (
+        <div className="chips" role="group" aria-label="Quick picks">
+          {quickPicks[kind].map((p) => (
+            <button key={p} type="button" className="chip" aria-pressed={name === p} onClick={() => setName(p)}>{p}</button>
+          ))}
+        </div>
+      )}
+
+      <label className="field">
+        <span className="label">Name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={kind === 'quit' ? 'What are you quitting?' : 'What are you building?'} autoComplete="off" />
+      </label>
+
+      <span className="label section-label">{props.mode === 'new' ? 'Started' : 'Current stretch started'}</span>
+      {props.mode === 'new' && (
+        <div className="seg" role="group" aria-label="Start time">
+          <button type="button" aria-pressed={!earlier} onClick={() => setEarlier(false)}>Now</button>
+          <button type="button" aria-pressed={earlier} onClick={() => setEarlier(true)}>Earlier</button>
+        </div>
+      )}
+
+      {earlier && (
+        <>
+          <label className="field">
+            <span className="label">Date and time</span>
+            <input type="datetime-local" value={startInput} max={toLocalInput(new Date(now))} onChange={(e) => setStartInput(e.target.value)} />
+          </label>
+          {startError && <p className="field-error">{startError}</p>}
+          {props.mode === 'new' && (
+            <label className="switch-row">
+              <span>Count past days as checked in</span>
+              <input type="checkbox" className="switch" checked={backfill} onChange={(e) => setBackfill(e.target.checked)} />
+            </label>
+          )}
+        </>
+      )}
+
+      {error && <p className="field-error">{error}</p>}
+      <button className="btn btn-ink btn-block" disabled={busy || !name.trim() || Boolean(startError)} style={{ marginTop: 8 }}>
+        {submitLabel}
+      </button>
+    </form>
+  );
+}

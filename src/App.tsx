@@ -1,0 +1,44 @@
+import { lazy, Suspense, useState } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { MetaKey, setMeta } from './data/meta';
+import { useHabits, useMeta } from './hooks/useData';
+import { useTheme } from './hooks/useTheme';
+import { Home } from './screens/Home';
+import { MilestoneWatcher } from './screens/MilestoneWatcher';
+import { StreakDetail } from './screens/StreakDetail';
+import { Welcome } from './screens/Welcome';
+import { Toasts } from './ui/toast';
+
+// Settings carries the backup validator (zod); load it only when opened.
+const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+
+export function App() {
+  useTheme(); // applies the saved theme and follows the system setting
+  const habits = useHabits();
+  const welcomed = useMeta<boolean>(MetaKey.welcomed);
+  const [startNew, setStartNew] = useState(false);
+
+  if (habits === undefined || welcomed === undefined) return null;
+
+  if (!welcomed && habits.length === 0) {
+    return (
+      <Welcome
+        onStart={() => { setStartNew(true); void setMeta(MetaKey.welcomed, true); }}
+        onRestore={() => { history.replaceState(null, '', '/settings'); void setMeta(MetaKey.welcomed, true); }}
+      />
+    );
+  }
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home startNew={startNew} onStartNewHandled={() => setStartNew(false)} />} />
+        <Route path="/s/:id" element={<StreakDetail />} />
+        <Route path="/settings" element={<Suspense fallback={null}><Settings /></Suspense>} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+      <MilestoneWatcher />
+      <Toasts />
+    </BrowserRouter>
+  );
+}

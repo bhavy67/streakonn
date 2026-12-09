@@ -1,0 +1,63 @@
+/* StreakOnn design tokens. Source of truth: docs/DESIGN.md */
+:root {
+  --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  --r-card: 20px;
+  --r-control: 14px;
+  --r-sheet: 28px;
+  --gutter: 16px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sheet-shadow: 0 -8px 40px rgb(0 0 0 / 0.12);
+
+  color-scheme: light;
+  --bg: #F7F7F4;
+  --surface: #FFFFFF;
+  --surface-2: #EFEFEA;
+  --border: #E2E2DC;
+  --ink: #111110;
+  --ink-2: #55554F;
+  --ink-3: #8A8A83;
+  --signal: #C6F135;
+  --on-signal: #111110;
+  --signal-dot: #5A8F00;
+  --danger: #C2410C;
+  --scrim: rgb(13 13 12 / 0.35);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0D0D0C;
+  --surface: #171716;
+  --surface-2: #21211F;
+  --border: #2C2C29;
+  --ink: #F2F2EE;
+  --ink-2: #AAAAA3;
+  --ink-3: #76766F;
+  --signal-dot: #C6F135;
+  --danger: #F0703A;
+  --scrim: rgb(0 0 0 / 0.55);
+  --sheet-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0D0D0C;
+    --surface: #171716;
+    --surface-2: #21211F;
+    --border: #2C2C29;
+    --ink: #F2F2EE;
+    --ink-2: #AAAAA3;
+    --ink-3: #76766F;
+    --signal-dot: #C6F135;
+    --danger: #F0703A;
+    --scrim: rgb(0 0 0 / 0.55);
+    --sheet-shadow: none;
+  }
+}
+
+@media (min-width: 840px) {
+  :root { --gutter: 24px; }
+}

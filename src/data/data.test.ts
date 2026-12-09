@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { checkIn, createHabit, deleteHabit, editStart, slip } from './actions';
-import { buildBackup, parseBackup, restoreBackup } from './backup';
+import { buildBackup } from './backup';
+import { parseBackup, restoreBackup } from './backup-import';
 import { db } from './db';
 
 const now = new Date(2026, 11, 9, 12, 0); // 9 Dec 2026, local noon
