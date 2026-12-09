@@ -34,6 +34,8 @@ function HabitForm(props: Props) {
   const [startInput, setStartInput] = useState(initialStart);
   const [backfill, setBackfill] = useState(true);
   const [target, setTarget] = useState<number | undefined>(editing?.habit.weeklyTarget);
+  const [hidden, setHidden] = useState(Boolean(editing?.habit.private));
+  const [alias, setAlias] = useState(editing?.habit.alias ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,10 +52,11 @@ function HabitForm(props: Props) {
     try {
       if (props.mode === 'new') {
         const id = await createHabit({ name, kind, weeklyTarget: target, startAt: start, backfill: earlier && backfill });
+        if (hidden) await updateHabit(id, { private: true, alias });
         props.onClose();
         props.onCreated(id);
       } else {
-        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target });
+        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target, private: hidden, alias });
         // Compare the inputs, not instants: the input drops seconds and would shift an untouched start.
         if (active && startInput !== initialStart) {
           await editStart(props.data.habit.id, start);
@@ -93,6 +96,17 @@ function HabitForm(props: Props) {
         <span className="label">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={kind === 'quit' ? 'What are you quitting?' : 'What are you building?'} autoComplete="off" />
       </label>
+
+      <label className="switch-row">
+        <span>Private name<small>Home and notifications show another name</small></span>
+        <input type="checkbox" className="switch" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+      </label>
+      {hidden && (
+        <label className="field">
+          <span className="label">Shown as</span>
+          <input value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Private" autoComplete="off" />
+        </label>
+      )}
 
       {kind === 'build' && (
         <>

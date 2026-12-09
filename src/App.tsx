@@ -3,6 +3,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MetaKey, setMeta } from './data/meta';
 import { useHabits, useMeta } from './hooks/useData';
 import { useTheme } from './hooks/useTheme';
+import { useLocked } from './lock/useLock';
+import { LockScreen } from './screens/LockScreen';
 import { Home } from './screens/Home';
 import { MilestoneWatcher } from './screens/MilestoneWatcher';
 import { StreakDetail } from './screens/StreakDetail';
@@ -17,7 +19,9 @@ export function App() {
   const habits = useHabits();
   const welcomed = useMeta<boolean>(MetaKey.welcomed);
   const [startNew, setStartNew] = useState(false);
+  const locked = useLocked();
 
+  if (locked) return <LockScreen />;
   if (habits === undefined || welcomed === undefined) return null;
 
   if (!welcomed && habits.length === 0) {

@@ -113,7 +113,14 @@ Invariants:
 - A start-time edit has to stay before the run's first pause.
 - **Archive** hides a streak from Home and pauses it. Archived streaks are listed under a folded "Archived" line at the bottom of Home. **Restore** puts it back at the bottom of Home and resumes the pause archiving started (a pause from before archiving stays).
 
-### 4.8 Data, backup and import
+### 4.8 Privacy (v1.1)
+- **Private name**: a streak can show an alias (or "Private") on Home, in the archived list and in milestone notifications. The real name shows only on the streak's own screen and in the edit form.
+- **App lock**: an optional 4-digit PIN asked for when the app opens and when it comes back from the background after a chosen time (at once, 1 minute, 5 minutes). Setting a PIN asks twice; changing or turning it off asks for the current one.
+- The PIN is stored only as a salted PBKDF2-SHA256 hash (200,000 iterations) in localStorage, so the lock screen shows before any data loads. Five wrong tries in a row wait 30 seconds.
+- A forgotten PIN can't be recovered: "Forgot your PIN?" offers to erase all data on the device, after which a backup can be imported.
+- Settings says it plainly: the lock keeps the app closed to someone holding the phone; it does not encrypt the data.
+
+### 4.9 Data, backup and import
 - Storage: IndexedDB via Dexie, database `streakonn`, versioned schema with migrations.
 - Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
 - **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`. `schemaVersion` 2 added the v1.1 fields; all are optional, so version 1 files still import.
@@ -122,8 +129,8 @@ Invariants:
 - Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
 - **Erase all data**: in Settings, two-step confirm.
 
-### 4.9 Settings
-Theme (System / Light / Dark), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
+### 4.10 Settings
+Theme (System / Light / Dark), Privacy (app lock, lock delay), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
 
 ## 5. Screens
 
@@ -190,4 +197,5 @@ See `BACKLOG.md`. Notably: reminders, sync, counts and amounts, widgets, merge i
 - A slip day shows the slip marker in the calendar even if it was checked in.
 - Settings (with the zod validator) is lazy-loaded to keep the initial bundle under budget.
 - v1.1: archive is "pause and hide", not "end the run", so restoring continues the streak. If the user wants a fresh start after restoring, that's a slip.
+- v1.1: the app lock is a screen lock, not encryption. Encrypting IndexedDB with a key derived from a 4-digit PIN would add little (10,000 possible PINs) and risk data loss.
 - v1.1: a short week is never treated as a slip automatically; the user decides, in line with principle 4.2.

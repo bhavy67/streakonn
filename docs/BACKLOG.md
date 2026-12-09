@@ -2,9 +2,9 @@
 
 Everything considered and deliberately left out of v1. Pick from here when planning v1.1 and v2. Add new ideas here instead of into the code.
 
-## Privacy (planned for v2)
-- PIN or biometric lock for the whole app (Android: biometric via Capacitor plugin; web: PIN, hashed with Web Crypto).
-- Private names: a habit can show as "Private" or a user-chosen alias on Home, with the real name only on the detail screen after unlock.
+## Privacy
+Done in v1.1: 4-digit PIN app lock (web), private names with an alias.
+- Biometric unlock on Android via a Capacitor plugin, alongside the PIN.
 - Neutral app icon and title option, so the home screen never reveals what is tracked.
 - Hide streak content in the Android recent-apps switcher (`FLAG_SECURE`).
 - Notifications that never mention the habit name.

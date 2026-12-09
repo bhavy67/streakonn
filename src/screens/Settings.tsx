@@ -7,6 +7,8 @@ import { parseBackup, restoreBackup } from '../data/backup-import';
 import { MetaKey } from '../data/meta';
 import { useMeta } from '../hooks/useData';
 import { useTheme, type ThemePref } from '../hooks/useTheme';
+import { readLock, setLockAfter } from '../lock/pin';
+import { PinSetupSheet, type PinMode } from './PinSetupSheet';
 import { ConfirmSheet } from '../ui/ConfirmSheet';
 import { Icon } from '../ui/Icon';
 import { showToast } from '../ui/toast';
@@ -17,6 +19,12 @@ const themes: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
+const lockAfterOptions = [
+  { ms: 0, label: 'At once' },
+  { ms: 60_000, label: '1 min' },
+  { ms: 300_000, label: '5 min' },
+];
+
 export function Settings() {
   const [theme, setTheme] = useTheme();
   const lastExport = useMeta<string>(MetaKey.lastExportAt);
@@ -24,6 +32,10 @@ export function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Backup | null>(null);
   const [erasing, setErasing] = useState(false);
+  const [pinMode, setPinMode] = useState<PinMode | null>(null);
+  // The lock lives in localStorage; reading it on every render picks up changes from the PIN sheet.
+  const lock = readLock();
+  const [after, setAfter] = useState(() => readLock()?.after ?? 0);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -47,6 +59,34 @@ export function Settings() {
       </section>
 
       <section className="group">
+        <span className="label">Privacy</span>
+        <div className="rows">
+          {lock ? (
+            <>
+              <button className="row" onClick={() => setPinMode('change')}>Change PIN</button>
+              <div className="row row-seg">
+                <span>Lock after</span>
+                <div className="seg" role="group" aria-label="Lock after">
+                  {lockAfterOptions.map((o) => (
+                    <button key={o.ms} aria-pressed={after === o.ms} onClick={() => { setLockAfter(o.ms); setAfter(o.ms); }}>{o.label}</button>
+                  ))}
+                </div>
+              </div>
+              <button className="row" onClick={() => setPinMode('off')}>Turn off app lock</button>
+            </>
+          ) : (
+            <button className="row" onClick={() => setPinMode('set')}>
+              <span>App lock<small>Ask for a PIN when StreakOnn opens</small></span>
+              <span className="label">Off</span>
+            </button>
+          )}
+        </div>
+        <p className="group-note">
+          The lock keeps the app closed to anyone holding your phone. It doesn't encrypt your data. To hide a streak's name on the home screen, turn on "Private name" when you edit it.
+        </p>
+      </section>
+
+      <section className="group">
         <span className="label">Your data</span>
         <div className="rows">
           <button className="row" onClick={exportBackup}>
@@ -66,6 +106,8 @@ export function Settings() {
         <p>Your streaks never leave this device. StreakOnn has no account, no server and no analytics, so a backup file is the only copy outside this browser or phone.</p>
         <p className="mono">Version {__APP_VERSION__}</p>
       </section>
+
+      <PinSetupSheet mode={pinMode} onClose={() => setPinMode(null)} />
 
       <ConfirmSheet
         open={pending !== null} onClose={() => setPending(null)}
