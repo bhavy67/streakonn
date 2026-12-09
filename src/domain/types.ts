@@ -8,6 +8,21 @@ export interface Habit {
   createdAt: string;
   /** Position on the home screen, ascending. */
   order: number;
+  /** Build habits only: times a week (1–6). Absent means every day. */
+  weeklyTarget?: number;
+  /** ISO instant the habit was archived. Archived habits are paused and hidden from Home. */
+  archivedAt?: string;
+  /** Show `alias` (or "Private") instead of the name on Home and in notifications. */
+  private?: boolean;
+  alias?: string;
+}
+
+/** A stretch of time inside a run that doesn't count (illness, travel, archived). */
+export interface Pause {
+  /** ISO instant */
+  start: string;
+  /** ISO instant; null while paused. */
+  end: string | null;
 }
 
 /** One unbroken stretch of a habit. */
@@ -20,16 +35,21 @@ export interface Run {
   endAt: string | null;
   /** Written when the run ended ("stress at work"). */
   note?: string;
+  /** Oldest first. Only the active run can have an open pause. */
+  pauses?: Pause[];
 }
 
-/** One per habit per local calendar day. A "no" is recorded as a slip, not a check-in. */
+/**
+ * One per habit per local calendar day. "done" is a yes. "rest" is a planned
+ * day off for a habit with a weekly target. A "no" is recorded as a slip.
+ */
 export interface CheckIn {
   /** `${habitId}:${date}` */
   id: string;
   habitId: string;
   /** 'YYYY-MM-DD' in the device's local time zone */
   date: string;
-  status: 'done';
+  status: 'done' | 'rest';
   /** ISO instant it was recorded */
   at: string;
 }

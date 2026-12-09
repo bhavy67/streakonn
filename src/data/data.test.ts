@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { checkIn, createHabit, deleteHabit, editStart, slip } from './actions';
+import { archiveHabit, checkIn, createHabit, deleteHabit, editStart, pauseHabit, restoreHabit, resumeHabit, slip, updateHabit } from './actions';
 import { buildBackup } from './backup';
 import { parseBackup, restoreBackup } from './backup-import';
 import { db } from './db';
@@ -110,5 +110,77 @@ describe('backup', () => {
     backup.runs = [];
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed.ok).toBe(false);
+  });
+});
+
+describe('weekly targets and privacy', () => {
+  it('keeps a target only on build habits, within 1–6', async () => {
+    const gym = await createHabit({ name: 'Gym', kind: 'build', weeklyTarget: 4, startAt: now, backfill: false }, now);
+    const sugar = await createHabit({ name: 'Sugar', kind: 'quit', weeklyTarget: 4, startAt: now, backfill: false }, now);
+    expect((await db.habits.get(gym))?.weeklyTarget).toBe(4);
+    expect((await db.habits.get(sugar))?.weeklyTarget).toBeUndefined();
+    await updateHabit(gym, { weeklyTarget: 9 });
+    expect((await db.habits.get(gym))?.weeklyTarget).toBeUndefined();
+    await updateHabit(gym, { weeklyTarget: 3 });
+    await updateHabit(gym, { kind: 'quit' });
+    expect((await db.habits.get(gym))?.weeklyTarget).toBeUndefined();
+  });
+
+  it('stores an alias only while the name is private', async () => {
+    const id = await createHabit({ name: 'Porn', kind: 'quit', startAt: now, backfill: false }, now);
+    await updateHabit(id, { private: true, alias: '  Focus ' });
+    expect(await db.habits.get(id)).toMatchObject({ private: true, alias: 'Focus' });
+    await updateHabit(id, { private: false });
+    const h = await db.habits.get(id);
+    expect(h?.private).toBeUndefined();
+    expect(h?.alias).toBeUndefined();
+  });
+
+  it('records rest days', async () => {
+    const id = await createHabit({ name: 'Gym', kind: 'build', weeklyTarget: 3, startAt: now, backfill: false }, now);
+    await checkIn(id, '2026-12-09', now, 'rest');
+    expect((await db.checkIns.toArray())[0]?.status).toBe('rest');
+  });
+});
+
+describe('pause and archive', () => {
+  const later = (days: number) => new Date(now.getTime() + days * 86_400_000);
+  const active = async (id: string) => (await db.runs.where('habitId').equals(id).toArray()).find((r) => r.endAt === null)!;
+
+  it('pauses and resumes the active run', async () => {
+    const id = await createHabit({ name: 'Sugar', kind: 'quit', startAt: now, backfill: false }, now);
+    await pauseHabit(id, later(1));
+    await pauseHabit(id, later(2)); // already paused: no second pause
+    expect((await active(id)).pauses).toEqual([{ start: later(1).toISOString(), end: null }]);
+    await resumeHabit(id, later(3));
+    expect((await active(id)).pauses).toEqual([{ start: later(1).toISOString(), end: later(3).toISOString() }]);
+  });
+
+  it('archives with a pause and restores where it stopped', async () => {
+    const id = await createHabit({ name: 'Sugar', kind: 'quit', startAt: now, backfill: false }, now);
+    await archiveHabit(id, later(2));
+    expect((await db.habits.get(id))?.archivedAt).toBe(later(2).toISOString());
+    expect((await active(id)).pauses?.[0]?.end).toBeNull();
+    await restoreHabit(id, later(10));
+    expect((await db.habits.get(id))?.archivedAt).toBeUndefined();
+    expect((await active(id)).pauses?.[0]?.end).toBe(later(10).toISOString());
+  });
+
+  it('keeps an earlier pause running after restore', async () => {
+    const id = await createHabit({ name: 'Sugar', kind: 'quit', startAt: now, backfill: false }, now);
+    await pauseHabit(id, later(1));
+    await archiveHabit(id, later(2));
+    await restoreHabit(id, later(3));
+    expect((await active(id)).pauses).toEqual([{ start: later(1).toISOString(), end: null }]);
+  });
+
+  it('round-trips new fields through a backup and still accepts version 1 files', async () => {
+    const id = await createHabit({ name: 'Gym', kind: 'build', weeklyTarget: 4, startAt: now, backfill: false }, now);
+    await checkIn(id, '2026-12-09', now, 'rest');
+    await archiveHabit(id, later(1));
+    const parsed = parseBackup(JSON.stringify(await buildBackup()));
+    expect(parsed.ok).toBe(true);
+    const v1 = { app: 'streakonn', schemaVersion: 1, exportedAt: now.toISOString(), habits: [{ id: 'h', name: 'Old', kind: 'quit', createdAt: now.toISOString(), order: 1 }], runs: [{ id: 'r', habitId: 'h', startAt: now.toISOString(), endAt: null }], checkIns: [] };
+    expect(parseBackup(JSON.stringify(v1)).ok).toBe(true);
   });
 });

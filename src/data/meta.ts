@@ -7,6 +7,8 @@ export const MetaKey = {
   backupNudgeSnoozedUntil: 'backupNudgeSnoozedUntil',
   /** `milestoneSeen:<runId>` → highest milestone (days) already shown for that run */
   milestoneSeen: (runId: string) => `milestoneSeen:${runId}`,
+  /** `weekKept:<runId>:<monday>` → the user chose to keep going after a short week */
+  weekKept: (runId: string, week: string) => `weekKept:${runId}:${week}`,
 } as const;
 
 export async function getMeta<T>(key: string): Promise<T | undefined> {

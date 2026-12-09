@@ -115,3 +115,14 @@ button.row:hover { background: var(--surface-2); }
 .group .seg { margin: 0; }
 .about { font-size: 14px; color: var(--ink-2); padding: 0 2px; }
 .about p + p { margin-top: 8px; }
+
+/* ---------- Home: weekly progress, paused cards, archive ---------- */
+.card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.card.is-paused .on-dot { background: var(--ink-3); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-3) 22%, transparent); }
+.card.is-paused .counter { color: var(--ink-2); }
+.archived { margin-top: 24px; }
+.archived-toggle { font: 500 13px var(--mono); color: var(--ink-3); padding: 8px 2px; min-height: 44px; }
+.archived-toggle::after { content: ' +'; }
+.archived-toggle[aria-expanded='true']::after { content: ' −'; }
+.archived .rows { margin-top: 4px; }
+.archived .row svg { color: var(--ink-3); flex: none; }

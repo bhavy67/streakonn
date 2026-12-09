@@ -15,6 +15,10 @@ const BackupSchema = z.object({
     kind: z.enum(['quit', 'build']),
     createdAt: iso,
     order: z.number(),
+    weeklyTarget: z.number().int().min(1).max(6).optional(),
+    archivedAt: iso.optional(),
+    private: z.boolean().optional(),
+    alias: z.string().max(40).optional(),
   })),
   runs: z.array(z.object({
     id: z.string().min(1),
@@ -22,12 +26,13 @@ const BackupSchema = z.object({
     startAt: iso,
     endAt: iso.nullable(),
     note: z.string().max(1000).optional(),
+    pauses: z.array(z.object({ start: iso, end: iso.nullable() })).optional(),
   })),
   checkIns: z.array(z.object({
     id: z.string().min(1),
     habitId: z.string().min(1),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    status: z.literal('done'),
+    status: z.enum(['done', 'rest']),
     at: iso,
   })),
 });
@@ -56,6 +61,9 @@ export function parseBackup(text: string): ParseResult {
     const active = b.runs.filter((r) => r.habitId === h.id && r.endAt === null);
     if (active.length !== 1) return { ok: false, error: `The backup is damaged: "${h.name}" has no running stretch.` };
   }
+  if (b.runs.some((r) => r.endAt !== null && r.pauses?.some((p) => p.end === null))) {
+    return { ok: false, error: 'The backup is damaged: a finished stretch is still marked as paused.' };
+  }
   return { ok: true, backup: b };
 }
 
@@ -63,8 +71,9 @@ export function parseBackup(text: string): ParseResult {
 export async function restoreBackup(b: Backup): Promise<void> {
   await db.transaction('rw', db.habits, db.runs, db.checkIns, db.meta, async () => {
     await Promise.all([db.habits.clear(), db.runs.clear(), db.checkIns.clear()]);
-    const milestoneKeys = (await db.meta.toCollection().primaryKeys()).filter((k) => String(k).startsWith('milestoneSeen:'));
-    await db.meta.bulkDelete(milestoneKeys);
+    // Per-run keys (milestones seen, weeks kept) belong to the data being replaced.
+    const runKeys = (await db.meta.toCollection().primaryKeys()).filter((k) => /^(milestoneSeen|weekKept):/.test(String(k)));
+    await db.meta.bulkDelete(runKeys);
     await db.habits.bulkAdd(b.habits);
     await db.runs.bulkAdd(b.runs);
     await db.checkIns.bulkAdd(b.checkIns);

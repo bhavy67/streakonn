@@ -29,6 +29,10 @@ interface Habit {
   kind: HabitKind;
   createdAt: string;         // ISO instant
   order: number;             // position on home screen
+  weeklyTarget?: number;     // build only: 1–6 times a week; absent = every day
+  archivedAt?: string;       // archived: hidden from Home and paused
+  private?: boolean;         // show alias (or "Private") on Home and in notifications
+  alias?: string;
 }
 
 interface Run {                // one unbroken stretch
@@ -37,12 +41,13 @@ interface Run {                // one unbroken stretch
   startAt: string;           // ISO instant, may be in the past
   endAt: string | null;      // null = the active run
   note?: string;             // optional, written when the run ended ("stress at work")
+  pauses?: { start: string; end: string | null }[];  // time that doesn't count
 }
 
 interface CheckIn {            // one per habit per local calendar day
   habitId: string;
   date: string;              // 'YYYY-MM-DD' in the device's local time zone
-  status: 'done';            // v1 stores only "done"; a "no" is recorded as a slip (ends the run)
+  status: 'done' | 'rest';   // "rest" = planned day off (weekly targets); a "no" is a slip (ends the run)
   at: string;                // ISO instant it was recorded
 }
 ```
@@ -56,11 +61,11 @@ Invariants:
 
 | Value | Definition |
 |---|---|
-| Current streak | `now − activeRun.startAt`, shown as `12d 04:31:09` and as "12 days" |
+| Current streak | `now − activeRun.startAt − paused time`, shown as `12d 04:31:09` and as "12 days" |
 | Best streak | Longest run of the habit, the active one included |
 | Total time kept | Sum of all run durations |
 | Attempts | Number of runs |
-| Check-in rate | Days checked "done" ÷ calendar days since the habit's first run started |
+| Check-in rate | Days checked "done" ÷ calendar days since the habit's first run started, leaving out rest and paused days |
 
 "Days" in the live counter are elapsed 24-hour periods (real time). Calendar views use local calendar dates. These differ across daylight-saving changes and that is intended: the counter measures time, the calendar measures days.
 
@@ -95,16 +100,29 @@ Invariants:
 ### 4.5 Milestones
 1, 3, 7, 14, 21, 30, 60, 90, 180, 365 days, then every 365. Shown once per run when crossed: on screen if the app is open, otherwise on next open. Quiet acknowledgement (see DESIGN.md), no confetti.
 
-### 4.6 Data, backup and import
+### 4.6 Weekly targets and rest days (v1.1)
+- Build habits can be "Every day" (default) or "Some days a week" with a target of 1–6.
+- With a target, today's buttons are **Done** / **Rest day**. A rest day is stored as a `rest` check-in and can be undone. Slipping is still possible from the streak screen ("Start again").
+- Cards show "2 of 4 this week" (ISO weeks, Monday to Sunday).
+- The streak is never broken automatically. After a finished week that fell short of the target, the card asks once: "Last week: 2 of 4. Keep the streak going?" with **Keep going** (remembered per run and week) or **Start again**, which records a slip at the start of the following Monday with the note "2 of 4 that week".
+- Only the last finished week is reviewed. A week the run started in the middle of, or one with a pause in it, is never called short.
+- Calendar taps cycle blank → done → rest → blank.
+
+### 4.7 Pause and archive (v1.1)
+- **Pause** (illness, travel) stops the clock without ending the run: paused time is left out of the current streak, best, total and milestones. While paused, the card says "Paused since …" with **Resume**, and slips are not possible. Paused days show as a dash in the calendar.
+- A start-time edit has to stay before the run's first pause.
+- **Archive** hides a streak from Home and pauses it. Archived streaks are listed under a folded "Archived" line at the bottom of Home. **Restore** puts it back at the bottom of Home and resumes the pause archiving started (a pause from before archiving stays).
+
+### 4.8 Data, backup and import
 - Storage: IndexedDB via Dexie, database `streakonn`, versioned schema with migrations.
 - Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
-- **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`.
+- **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`. `schemaVersion` 2 added the v1.1 fields; all are optional, so version 1 files still import.
 - **Import**: validates the file (zod), shows what it contains ("3 streaks, 412 check-ins"), then replaces all current data after confirmation. Merge is in the backlog.
 - **Backup nudge**: once the oldest streak is a week old and there has been no export in 30 days, a dismissible line on Home: "Last backup: never. Export a copy." "Later" snoozes 30 days. (Waiting a week avoids nagging brand-new users.)
 - Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
 - **Erase all data**: in Settings, two-step confirm.
 
-### 4.7 Settings
+### 4.9 Settings
 Theme (System / Light / Dark), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
 
 ## 5. Screens
@@ -162,7 +180,7 @@ src/
 
 ## 9. Out of scope for v1
 
-See `BACKLOG.md`. Notably: privacy lock, reminders, sync, counts/targets, rest days, widgets, archive, merge import.
+See `BACKLOG.md`. Notably: reminders, sync, counts and amounts, widgets, merge import.
 
 ## 10. Decisions log
 
@@ -171,3 +189,5 @@ See `BACKLOG.md`. Notably: privacy lock, reminders, sync, counts/targets, rest d
 - Milestones are recorded silently the first time a run is seen, so back-dated streaks and imports don't fire a burst of old milestones.
 - A slip day shows the slip marker in the calendar even if it was checked in.
 - Settings (with the zod validator) is lazy-loaded to keep the initial bundle under budget.
+- v1.1: archive is "pause and hide", not "end the run", so restoring continues the streak. If the user wants a fresh start after restoring, that's a slip.
+- v1.1: a short week is never treated as a slip automatically; the user decides, in line with principle 4.2.

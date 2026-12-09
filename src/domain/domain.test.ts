@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { calendarDaysInclusive, dateKeysBetween, fromDateKey, toDateKey } from './dates';
 import { DAY, HOUR, MINUTE, SECOND, headline, splitDuration, spokenDuration } from './duration';
 import { highestMilestone, isMilestone, milestoneLabel, nextMilestone } from './milestones';
-import { activeRun, streakStats, validateSlip, validateStart } from './streak';
+import { activeRun, displayName, isPaused, runDuration, streakStats, validateSlip, validateStart } from './streak';
+import { doneThisWeek, lastWeekShort } from './weeks';
 import type { CheckIn, Run } from './types';
 
 const run = (id: string, startAt: string, endAt: string | null): Run => ({ id, habitId: 'h', startAt, endAt });
-const ci = (date: string): CheckIn => ({ id: `h:${date}`, habitId: 'h', date, status: 'done', at: date });
+const ci = (date: string, status: CheckIn['status'] = 'done'): CheckIn => ({ id: `h:${date}`, habitId: 'h', date, status, at: date });
 
 describe('duration', () => {
   it('splits elapsed time', () => {
@@ -106,5 +107,66 @@ describe('validation', () => {
     expect(validateSlip(runs, new Date('2026-10-20T00:00:00Z'), now)).toMatch(/before/);
     expect(validateSlip(runs, new Date(now), now)).toBeNull();
     expect(validateSlip([], new Date(now), now)).toMatch(/no running/);
+  });
+});
+
+describe('pauses', () => {
+  const base = run('p', '2026-12-01T00:00:00Z', null);
+  const now = new Date('2026-12-09T00:00:00Z').getTime();
+
+  it('leaves closed and open pauses out of the count', () => {
+    const closed = { ...base, pauses: [{ start: '2026-12-03T00:00:00Z', end: '2026-12-05T00:00:00Z' }] };
+    expect(runDuration(closed, now)).toBe(6 * DAY);
+    const open = { ...closed, pauses: [...closed.pauses, { start: '2026-12-07T00:00:00Z', end: null }] };
+    expect(runDuration(open, now)).toBe(4 * DAY);
+    expect(runDuration(open, now + 5 * DAY)).toBe(4 * DAY); // frozen while paused
+    expect(isPaused([open])).toBe(true);
+  });
+  it('clips a pause that runs past the end of a finished run', () => {
+    const ended = { ...base, endAt: '2026-12-04T00:00:00Z', pauses: [{ start: '2026-12-03T00:00:00Z', end: '2026-12-06T00:00:00Z' }] };
+    expect(runDuration(ended, now)).toBe(2 * DAY);
+  });
+  it('refuses a slip while paused and a start after the first pause', () => {
+    const paused = { ...base, pauses: [{ start: '2026-12-05T00:00:00Z', end: null }] };
+    expect(validateSlip([paused], new Date(now), now)).toMatch(/Resume/);
+    expect(validateStart([paused], new Date('2026-12-06T00:00:00Z'), now)).toMatch(/paused/);
+    expect(validateStart([paused], new Date('2026-12-04T00:00:00Z'), now)).toBeNull();
+  });
+  it('leaves paused and rest days out of the check-in rate', () => {
+    const r = { ...run('x', '2026-12-01T09:00:00', null), pauses: [{ start: '2026-12-03T09:00:00', end: '2026-12-04T09:00:00' }] };
+    // 1–6 Dec = 6 days; 3 and 4 paused, 5 rest → 3 days counted, 2 done
+    const s = streakStats([r], [ci('2026-12-01'), ci('2026-12-02'), ci('2026-12-05', 'rest')], new Date('2026-12-06T10:00:00').getTime());
+    expect(s.checkInRate).toBeCloseTo(2 / 3);
+  });
+});
+
+describe('weekly targets', () => {
+  // Wed 9 Dec 2026; last week is Mon 30 Nov – Sun 6 Dec.
+  const now = new Date(2026, 11, 9, 12).getTime();
+  const r = run('w', new Date(2026, 10, 20).toISOString(), null);
+
+  it('counts done days in the current week only', () => {
+    expect(doneThisWeek([ci('2026-12-06'), ci('2026-12-07'), ci('2026-12-08', 'rest'), ci('2026-12-09')], now)).toBe(2);
+  });
+  it('flags a short last week, with the restart at the following Monday', () => {
+    const short = lastWeekShort(r, [ci('2026-11-30'), ci('2026-12-02'), ci('2026-12-03', 'rest')], 3, now);
+    expect(short).toMatchObject({ week: '2026-11-30', done: 2, target: 3 });
+    expect(short?.endedAt.getTime()).toBe(new Date(2026, 11, 7).getTime());
+  });
+  it('passes a week that met the target', () => {
+    expect(lastWeekShort(r, [ci('2026-11-30'), ci('2026-12-02'), ci('2026-12-06')], 3, now)).toBeNull();
+  });
+  it('never judges a week the run started in or one with a pause', () => {
+    expect(lastWeekShort(run('n', new Date(2026, 11, 2).toISOString(), null), [], 3, now)).toBeNull();
+    const paused = { ...r, pauses: [{ start: new Date(2026, 11, 1).toISOString(), end: new Date(2026, 11, 2).toISOString() }] };
+    expect(lastWeekShort(paused, [], 3, now)).toBeNull();
+  });
+});
+
+describe('display name', () => {
+  it('hides private names behind an alias or "Private"', () => {
+    expect(displayName({ name: 'Porn' })).toBe('Porn');
+    expect(displayName({ name: 'Porn', private: true })).toBe('Private');
+    expect(displayName({ name: 'Porn', private: true, alias: ' Focus ' })).toBe('Focus');
   });
 });

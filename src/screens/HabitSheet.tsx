@@ -1,6 +1,6 @@
 import { startOfDay, subDays } from 'date-fns';
 import { useState } from 'react';
-import { kindCopy, quickPicks } from '../copy';
+import { kindCopy, quickPicks, targetLabel } from '../copy';
 import { ActionError, createHabit, editStart, updateHabit } from '../data/actions';
 import { headline } from '../domain/duration';
 import { activeRun, validateStart } from '../domain/streak';
@@ -33,6 +33,7 @@ function HabitForm(props: Props) {
     toLocalInput(active ? new Date(active.startAt) : startOfDay(subDays(new Date(), 7))));
   const [startInput, setStartInput] = useState(initialStart);
   const [backfill, setBackfill] = useState(true);
+  const [target, setTarget] = useState<number | undefined>(editing?.habit.weeklyTarget);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -48,11 +49,11 @@ function HabitForm(props: Props) {
     setError(null);
     try {
       if (props.mode === 'new') {
-        const id = await createHabit({ name, kind, startAt: start, backfill: earlier && backfill });
+        const id = await createHabit({ name, kind, weeklyTarget: target, startAt: start, backfill: earlier && backfill });
         props.onClose();
         props.onCreated(id);
       } else {
-        await updateHabit(props.data.habit.id, { name, kind });
+        await updateHabit(props.data.habit.id, { name, kind, weeklyTarget: target });
         // Compare the inputs, not instants: the input drops seconds and would shift an untouched start.
         if (active && startInput !== initialStart) {
           await editStart(props.data.habit.id, start);
@@ -92,6 +93,26 @@ function HabitForm(props: Props) {
         <span className="label">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={kind === 'quit' ? 'What are you quitting?' : 'What are you building?'} autoComplete="off" />
       </label>
+
+      {kind === 'build' && (
+        <>
+          <span className="label section-label">How often</span>
+          <div className="seg" role="group" aria-label="How often">
+            <button type="button" aria-pressed={!target} onClick={() => setTarget(undefined)}>Every day</button>
+            <button type="button" aria-pressed={Boolean(target)} onClick={() => setTarget(target ?? 4)}>Some days a week</button>
+          </div>
+          {target && (
+            <>
+              <div className="chips" role="group" aria-label="Times a week">
+                {[1, 2, 3, 4, 5, 6].map((n) => (
+                  <button key={n} type="button" className="chip chip-num" aria-pressed={target === n} aria-label={targetLabel(n)} onClick={() => setTarget(n)}>{n}×</button>
+                ))}
+              </div>
+              <p className="field-hint">{targetLabel(target)}. Other days are rest days and don't break the streak. After a short week, you choose whether to start again.</p>
+            </>
+          )}
+        </>
+      )}
 
       <span className="label section-label">{props.mode === 'new' ? 'Started' : 'Current stretch started'}</span>
       {props.mode === 'new' && (

@@ -26,7 +26,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
   const atError = validateSlip(data.runs, at, now + 60_000); // the input has minute precision
   const active = activeRun(data.runs);
   const stats = streakStats(data.runs, data.checkIns, now);
-  const stretch = active && !atError ? at.getTime() - new Date(active.startAt).getTime() : stats.current;
+  const stretch = active && !atError ? runDuration({ ...active, endAt: at.toISOString() }, now) : stats.current;
   const bestBefore = Math.max(stretch, ...data.runs.filter((r) => r.endAt !== null).map((r) => runDuration(r, now)));
 
   const confirm = async () => {
@@ -38,7 +38,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
       onClose();
       // Best after the slip: the active run counts only up to the slip time.
       const prevBest = Math.max(0, ...data.runs.filter((r) => r.endAt !== null).map((r) => runDuration(r, now)));
-      const ended = active ? when.getTime() - new Date(active.startAt).getTime() : 0;
+      const ended = active ? runDuration({ ...active, endAt: when.toISOString() }, now) : 0;
       const body = ended >= DAY && ended >= prevBest ? `That was your best yet: ${headline(ended)}.`
         : prevBest >= DAY ? `Your best is still ${headline(prevBest)}.`
         : 'Day one starts now.';

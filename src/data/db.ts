@@ -21,4 +21,10 @@ db.version(1).stores({
   meta: 'key',
 });
 
-export const SCHEMA_VERSION = 1;
+/**
+ * Version of the data shape, written into backups. 2 added weekly targets,
+ * rest days, pauses, archive and private names: all optional fields, so a
+ * version 1 backup is still valid. Dexie's own version above only changes
+ * when indexes change.
+ */
+export const SCHEMA_VERSION = 2;

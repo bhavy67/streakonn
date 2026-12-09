@@ -1,12 +1,13 @@
 import { addDays, eachMonthOfInterval, endOfMonth, format, getISODay, startOfMonth } from 'date-fns';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { kindCopy } from '../copy';
-import { checkIn, clearCheckIn, deleteHabit, moveHabit } from '../data/actions';
+import { checkInCopy, targetLabel } from '../copy';
+import { archiveHabit, checkIn, clearCheckIn, deleteHabit, moveHabit, pauseHabit, restoreHabit, resumeHabit } from '../data/actions';
 import { fromDateKey, toDateKey } from '../domain/dates';
 import { DAY, headline, splitDuration } from '../domain/duration';
 import { milestoneLabel, nextMilestone } from '../domain/milestones';
-import { runDuration, sortRuns, streakStats } from '../domain/streak';
+import { openPause, runDuration, sortRuns, streakStats } from '../domain/streak';
+import { doneThisWeek } from '../domain/weeks';
 import { useHabitData, type HabitData } from '../hooks/useData';
 import { useNow } from '../hooks/useNow';
 import { CheckInPanel } from '../ui/CheckInPanel';
@@ -45,8 +46,10 @@ function Detail({ data }: { data: HabitData }) {
   const sorted = sortRuns(runs);
   const active = sorted.find((r) => r.endAt === null);
   const days = splitDuration(stats.current).totalDays;
-  const c = kindCopy[habit.kind];
+  const c = checkInCopy(habit);
+  const paused = Boolean(openPause(active));
   const close = () => setPanel(null);
+  const act = (fn: () => Promise<void>) => () => { void fn(); close(); };
 
   return (
     <main className="page page-narrow">
@@ -56,14 +59,17 @@ function Detail({ data }: { data: HabitData }) {
       </header>
 
       <section className="hero">
-        <div className="label"><span className="on-dot" aria-hidden="true" />{habit.name} · {c.counterLabel}</div>
+        <div className="label"><span className="on-dot" aria-hidden="true" />{habit.name} · {paused ? 'Paused' : c.counterLabel}</div>
         <Counter ms={stats.current} size="xl" />
         {active && (
           <p className="hero-sub">
-            Since {format(new Date(active.startAt), "d MMM yyyy, h:mm a")}. Next milestone: {milestoneLabel(nextMilestone(days))}.
+            Since {format(new Date(active.startAt), "d MMM yyyy, h:mm a")}.{' '}
+            {habit.weeklyTarget
+              ? `${targetLabel(habit.weeklyTarget)}, ${doneThisWeek(checkIns, now)} done this week.`
+              : `Next milestone: ${milestoneLabel(nextMilestone(days))}.`}
           </p>
         )}
-        <CheckInPanel habit={habit} todayKey={model.todayKey} done={model.done.has(model.todayKey)} onSlip={() => setPanel('slip')} />
+        <CheckInPanel data={data} model={model} now={now} onSlip={() => setPanel('slip')} />
       </section>
 
       <div className="stats">
@@ -75,8 +81,10 @@ function Detail({ data }: { data: HabitData }) {
 
       <section className="section">
         <div className="section-head"><h2>Calendar</h2>{stats.checkInRate !== null && <span className="label">{Math.round(stats.checkInRate * 100)}% checked in</span>}</div>
-        <Months habitId={habit.id} model={model} now={now} />
-        <p className="cal-hint">Tap a day in the current stretch to mark or clear it.</p>
+        <Months habitId={habit.id} model={model} now={now} rest={Boolean(habit.weeklyTarget)} />
+        <p className="cal-hint">{habit.weeklyTarget
+          ? 'Tap a day in the current stretch to mark it done, then rest, then clear it.'
+          : 'Tap a day in the current stretch to mark or clear it.'}</p>
       </section>
 
       {sorted.length > 1 && (
@@ -96,14 +104,22 @@ function Detail({ data }: { data: HabitData }) {
         </section>
       )}
 
-      <button className="btn btn-block" onClick={() => setPanel('slip')}>{c.no}</button>
+      {!paused && !habit.archivedAt && <button className="btn btn-block" onClick={() => setPanel('slip')}>{c.restart}</button>}
 
       <Sheet open={panel === 'menu'} onClose={close} label="Streak actions">
         <h2 className="sheet-title" style={{ marginBottom: 12 }}>{habit.name}</h2>
         <div className="sheet-actions">
           <button className="btn btn-block" onClick={() => setPanel('edit')}>Edit name, kind or start</button>
-          <button className="btn btn-block" onClick={() => { void moveHabit(habit.id, -1); close(); }}>Move up on home</button>
-          <button className="btn btn-block" onClick={() => { void moveHabit(habit.id, 1); close(); }}>Move down on home</button>
+          {!habit.archivedAt && (paused
+            ? <button className="btn btn-block" onClick={act(() => resumeHabit(habit.id))}>Resume</button>
+            : <button className="btn btn-block" onClick={act(() => pauseHabit(habit.id))}>Pause<small className="btn-note">Ill or away; the clock stops</small></button>)}
+          {habit.archivedAt
+            ? <button className="btn btn-block" onClick={act(() => restoreHabit(habit.id))}>Restore to home</button>
+            : <>
+                <button className="btn btn-block" onClick={act(() => moveHabit(habit.id, -1))}>Move up on home</button>
+                <button className="btn btn-block" onClick={act(() => moveHabit(habit.id, 1))}>Move down on home</button>
+                <button className="btn btn-block" onClick={act(async () => { await archiveHabit(habit.id); navigate('/'); })}>Archive<small className="btn-note">Hide and stop the clock; restore any time</small></button>
+              </>}
           <button className="btn btn-block" style={{ color: 'var(--danger)' }} onClick={() => setPanel('delete')}>Delete streak</button>
         </div>
       </Sheet>
@@ -130,12 +146,14 @@ function Stat({ label, ms }: { label: string; ms: number }) {
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** Month grids from the current month back to the first stretch. */
-function Months({ habitId, model, now }: { habitId: string; model: DayModel; now: number }) {
+function Months({ habitId, model, now, rest }: { habitId: string; model: DayModel; now: number; rest: boolean }) {
   if (!model.firstKey) return null;
   const months = eachMonthOfInterval({ start: fromDateKey(model.firstKey), end: new Date(now) }).reverse();
 
+  // Daily habits: blank → done → blank. With a weekly target: blank → done → rest → blank.
   const toggle = async (key: string) => {
-    if (model.done.has(key)) await clearCheckIn(habitId, key);
+    if (model.done.has(key) && rest) await checkIn(habitId, key, new Date(), 'rest');
+    else if (model.done.has(key) || model.rest.has(key)) await clearCheckIn(habitId, key);
     else await checkIn(habitId, key);
   };
 
@@ -159,7 +177,7 @@ function Months({ habitId, model, now }: { habitId: string; model: DayModel; now
                 const label = `${format(addDays(first, i), 'd MMMM')}: ${future ? 'upcoming' : dayStateLabel[state]}`;
                 const dot = <span className={`day is-${future ? 'before' : state}`} />;
                 return editable ? (
-                  <button key={key} className="cal-cell" aria-label={`${label}. Tap to ${state === 'done' ? 'clear' : 'mark as checked in'}`} aria-pressed={state === 'done'} onClick={() => toggle(key)}>{dot}</button>
+                  <button key={key} className="cal-cell" aria-label={`${label}. Tap to ${state === 'done' ? (rest ? 'mark as a rest day' : 'clear') : state === 'rest' ? 'clear' : 'mark as checked in'}`} aria-pressed={state === 'done'} onClick={() => toggle(key)}>{dot}</button>
                 ) : (
                   <span key={key} className={`cal-cell${future ? ' is-out' : ''}`} aria-label={label} role="img">{dot}</span>
                 );

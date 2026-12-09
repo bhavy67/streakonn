@@ -14,10 +14,8 @@ Everything considered and deliberately left out of v1. Pick from here when plann
 - Web reminders are not reliable without a push server; revisit only if a backend is ever added.
 
 ## Habit model
-- Weekly targets and rest days (gym 4x a week) so a planned rest day doesn't break a build streak.
+Done in v1.1: weekly targets with rest days, pause, archive.
 - Counts and amounts ("read 20 pages", "8 glasses of water").
-- Archive a habit instead of deleting it; restore later.
-- Pause a streak (illness, travel) without ending the run.
 - Categories or tags.
 
 ## Insight

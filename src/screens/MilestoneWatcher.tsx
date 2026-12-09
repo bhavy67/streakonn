@@ -4,7 +4,7 @@ import { db } from '../data/db';
 import { MetaKey } from '../data/meta';
 import { splitDuration } from '../domain/duration';
 import { highestMilestone, milestoneLabel } from '../domain/milestones';
-import { runDuration } from '../domain/streak';
+import { displayName, runDuration } from '../domain/streak';
 import { useNow } from '../hooks/useNow';
 import { showToast } from '../ui/toast';
 
@@ -18,7 +18,10 @@ export function MilestoneWatcher() {
   const state = useLiveQuery(async () => {
     const [habits, runs] = await Promise.all([db.habits.toArray(), db.runs.filter((r) => r.endAt === null).toArray()]);
     const seen = await db.meta.bulkGet(runs.map((r) => MetaKey.milestoneSeen(r.id)));
-    return runs.map((run, i) => ({ run, name: habits.find((h) => h.id === run.habitId)?.name ?? '', seen: seen[i]?.value as number | undefined }));
+    return runs.map((run, i) => {
+      const habit = habits.find((h) => h.id === run.habitId);
+      return { run, name: habit ? displayName(habit) : '', seen: seen[i]?.value as number | undefined };
+    });
   }, []);
 
   useEffect(() => {

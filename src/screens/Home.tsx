@@ -4,7 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { exportBackup } from '../data/backup';
 import { db } from '../data/db';
 import { MetaKey, setMeta } from '../data/meta';
-import { DAY } from '../domain/duration';
+import { format } from 'date-fns';
+import { DAY, MINUTE, headline } from '../domain/duration';
+import { activeRun, displayName, runDuration } from '../domain/streak';
 import type { HabitData } from '../hooks/useData';
 import { useMeta } from '../hooks/useData';
 import { useNow } from '../hooks/useNow';
@@ -37,8 +39,12 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
     if (startNew) onStartNewHandled?.();
   }, [startNew, onStartNewHandled]);
 
+  const [showArchived, setShowArchived] = useState(false);
+
   if (!all) return null;
   const slipData = all.find((d) => d.habit.id === slipId);
+  const live = all.filter((d) => !d.habit.archivedAt);
+  const archived = all.filter((d) => d.habit.archivedAt);
 
   return (
     <main className="page">
@@ -49,7 +55,7 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
 
       <BackupNudge habits={all} now={now} />
 
-      {all.length === 0 ? (
+      {live.length === 0 ? (
         <div className="empty">
           <h1>Nothing running yet.</h1>
           <p>Start a streak for something you're quitting or building.</p>
@@ -57,11 +63,33 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
         </div>
       ) : (
         <div className="cards">
-          {all.map((d) => <StreakCard key={d.habit.id} data={d} now={now} onSlip={() => setSlipId(d.habit.id)} />)}
+          {live.map((d) => <StreakCard key={d.habit.id} data={d} now={now} onSlip={() => setSlipId(d.habit.id)} />)}
         </div>
       )}
 
-      {all.length > 0 && (
+      {archived.length > 0 && (
+        <section className="archived">
+          <button className="archived-toggle" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>
+            Archived · {archived.length}
+          </button>
+          {showArchived && (
+            <div className="rows">
+              {archived.map((d) => {
+                const active = activeRun(d.runs);
+                const kept = active ? runDuration(active, now) : 0;
+                return (
+                  <Link key={d.habit.id} to={`/s/${d.habit.id}`} className="row">
+                    <span>{displayName(d.habit)}<small>Archived {format(new Date(d.habit.archivedAt!), 'd MMM')}{kept >= MINUTE && ` at ${headline(kept)}`}</small></span>
+                    <Icon name="chevron" size={18} />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {live.length > 0 && (
         <button className="fab" onClick={() => setCreating(true)}><Icon name="plus" size={20} />New streak</button>
       )}
 
