@@ -39,4 +39,6 @@ Done in v1.1: weekly targets with rest days, pause, archive.
 - Android export via Capacitor Filesystem/Share plugins (web download doesn't work in the WebView).
 
 ## Sharing
-- Share a milestone card as an image ("90 days. Still on."), designed in the app's visual language, generated on device.
+Done in v1.1: milestone share card, generated on device.
+- Android: share the card through the Capacitor Share plugin (Web Share with files isn't available in every WebView).
+- A 9:16 story-sized variant if people ask for it.

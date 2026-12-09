@@ -6,6 +6,7 @@ interface Toast {
   body?: string;
   /** Milestones pulse the ON dot. */
   milestone?: boolean;
+  action?: { label: string; onClick: () => void };
 }
 
 let toasts: Toast[] = [];
@@ -34,13 +35,18 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {list.map((t) => (
-        <button key={t.id} className="toast" onClick={() => dismissToast(t.id)}>
-          <span className={`on-dot${t.milestone ? ' is-pulse' : ''}`} />
-          <span>
-            <span className="toast-title">{t.title}</span>
-            {t.body && <span className="toast-body" style={{ display: 'block' }}>{t.body}</span>}
-          </span>
-        </button>
+        <div key={t.id} className="toast">
+          <button className="toast-main" onClick={() => dismissToast(t.id)}>
+            <span className={`on-dot${t.milestone ? ' is-pulse' : ''}`} />
+            <span>
+              <span className="toast-title">{t.title}</span>
+              {t.body && <span className="toast-body" style={{ display: 'block' }}>{t.body}</span>}
+            </span>
+          </button>
+          {t.action && (
+            <button className="toast-action" onClick={() => { dismissToast(t.id); t.action!.onClick(); }}>{t.action.label}</button>
+          )}
+        </div>
       ))}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../data/db';
 import { MetaKey } from '../data/meta';
 import { splitDuration } from '../domain/duration';
@@ -15,6 +16,7 @@ import { showToast } from '../ui/toast';
  */
 export function MilestoneWatcher() {
   const now = useNow();
+  const navigate = useNavigate();
   const state = useLiveQuery(async () => {
     const [habits, runs] = await Promise.all([db.habits.toArray(), db.runs.filter((r) => r.endAt === null).toArray()]);
     const seen = await db.meta.bulkGet(runs.map((r) => MetaKey.milestoneSeen(r.id)));
@@ -32,10 +34,14 @@ export function MilestoneWatcher() {
         void db.meta.put({ key: MetaKey.milestoneSeen(run.id), value: reached });
       } else if (reached > seen) {
         void db.meta.put({ key: MetaKey.milestoneSeen(run.id), value: reached });
-        showToast({ title: `${milestoneLabel(reached)}. Still on.`, body: name, milestone: true }, 8000);
+        const habitId = run.habitId;
+        showToast({
+          title: `${milestoneLabel(reached)}. Still on.`, body: name, milestone: true,
+          action: { label: 'Share', onClick: () => navigate(`/s/${habitId}?share=1`) },
+        }, 8000);
       }
     }
-  }, [state, now]);
+  }, [state, now, navigate]);
 
   return null;
 }

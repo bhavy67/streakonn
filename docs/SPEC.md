@@ -120,7 +120,14 @@ Invariants:
 - A forgotten PIN can't be recovered: "Forgot your PIN?" offers to erase all data on the device, after which a backup can be imported.
 - Settings says it plainly: the lock keeps the app closed to someone holding the phone; it does not encrypt the data.
 
-### 4.9 Data, backup and import
+### 4.9 Share a card (v1.1)
+- From the streak menu ("Share a card", once the streak is a day old) or the **Share** button on a milestone toast.
+- A 1080×1350 PNG drawn on a canvas on the device: wordmark, the day count, "days. Still on.", the start date and the app's address. Dark or light.
+- The name is optional: off by default for quitting streaks, on for building ones, and always off for private streaks.
+- **Share** uses the system share sheet where the browser can share files; **Save image** always works. Nothing is uploaded.
+- The canvas code is lazy-loaded with the sheet.
+
+### 4.10 Data, backup and import
 - Storage: IndexedDB via Dexie, database `streakonn`, versioned schema with migrations.
 - Ask `navigator.storage.persist()` after the first streak is created (so the browser does not evict data).
 - **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`. `schemaVersion` 2 added the v1.1 fields; all are optional, so version 1 files still import.
@@ -129,7 +136,7 @@ Invariants:
 - Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
 - **Erase all data**: in Settings, two-step confirm.
 
-### 4.10 Settings
+### 4.11 Settings
 Theme (System / Light / Dark), Privacy (app lock, lock delay), Export, Import, Erase all data, About (version, "Your data never leaves this device", privacy policy link).
 
 ## 5. Screens

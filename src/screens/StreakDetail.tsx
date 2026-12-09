@@ -1,6 +1,6 @@
 import { addDays, eachMonthOfInterval, endOfMonth, format, getISODay, startOfMonth } from 'date-fns';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { checkInCopy, targetLabel } from '../copy';
 import { archiveHabit, checkIn, clearCheckIn, deleteHabit, moveHabit, pauseHabit, restoreHabit, resumeHabit } from '../data/actions';
 import { fromDateKey, toDateKey } from '../domain/dates';
@@ -19,7 +19,10 @@ import { Sheet } from '../ui/Sheet';
 import { HabitSheet } from './HabitSheet';
 import { SlipSheet } from './SlipSheet';
 
-type Panel = null | 'menu' | 'edit' | 'slip' | 'delete';
+type Panel = null | 'menu' | 'edit' | 'slip' | 'delete' | 'share';
+
+// The canvas card code loads only when someone shares.
+const ShareSheet = lazy(() => import('./ShareSheet'));
 
 export function StreakDetail() {
   const { id } = useParams();
@@ -40,6 +43,7 @@ function Detail({ data }: { data: HabitData }) {
   const now = useNow();
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>(null);
+  const [params, setParams] = useSearchParams();
   const { habit, runs, checkIns } = data;
   const stats = streakStats(runs, checkIns, now);
   const model = dayModel(runs, checkIns, now);
@@ -50,6 +54,14 @@ function Detail({ data }: { data: HabitData }) {
   const paused = Boolean(openPause(active));
   const close = () => setPanel(null);
   const act = (fn: () => Promise<void>) => () => { void fn(); close(); };
+  const canShare = days >= 1;
+
+  // A milestone toast links here with ?share=1.
+  useEffect(() => {
+    if (params.get('share') !== '1') return;
+    setParams({}, { replace: true });
+    if (canShare) setPanel('share');
+  }, [params, setParams, canShare]);
 
   return (
     <main className="page page-narrow">
@@ -109,6 +121,7 @@ function Detail({ data }: { data: HabitData }) {
       <Sheet open={panel === 'menu'} onClose={close} label="Streak actions">
         <h2 className="sheet-title" style={{ marginBottom: 12 }}>{habit.name}</h2>
         <div className="sheet-actions">
+          {canShare && <button className="btn btn-block" onClick={() => setPanel('share')}>Share a card<small className="btn-note">An image of your {days} {days === 1 ? 'day' : 'days'}, made on this device</small></button>}
           <button className="btn btn-block" onClick={() => setPanel('edit')}>Edit name, kind or start</button>
           {!habit.archivedAt && (paused
             ? <button className="btn btn-block" onClick={act(() => resumeHabit(habit.id))}>Resume</button>
@@ -125,6 +138,7 @@ function Detail({ data }: { data: HabitData }) {
       </Sheet>
 
       <HabitSheet mode="edit" data={data} open={panel === 'edit'} onClose={close} />
+      {panel === 'share' && <Suspense fallback={null}><ShareSheet data={data} open onClose={close} /></Suspense>}
       <SlipSheet data={data} open={panel === 'slip'} onClose={close} />
       <ConfirmSheet
         open={panel === 'delete'} onClose={close} danger
