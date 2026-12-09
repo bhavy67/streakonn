@@ -20,6 +20,7 @@ See:
 npm install        # also enables the repo's git hooks
 npm run dev        # http://localhost:5173
 npm test           # domain and data tests (Vitest)
+npm run e2e        # smoke tests of the main flows in a phone-sized browser (Playwright)
 npm run build      # typecheck + production build with service worker
 ```
 
@@ -38,3 +39,5 @@ src/
 ## Platforms
 - Web: installable, offline-capable PWA
 - Android: the same app wrapped with Capacitor, published on Google Play
+
+First run of `npm run e2e` on a new machine: `npx playwright install chromium`. The suite builds the app and serves it on port 4173.

@@ -6,4 +6,5 @@
 - No backend. All user data stays on the device (IndexedDB). Never add analytics, trackers or network calls that send user data anywhere.
 - Read `docs/SPEC.md` before changing behaviour and `docs/DESIGN.md` before changing UI. Ideas that are out of scope go to `docs/BACKLOG.md`, not into the code.
 - Time logic is the riskiest code in the app. Any change under `src/domain/` needs a unit test.
+- Run `npm test` and `npm run e2e` before pushing. A new user-facing flow gets a smoke test in `e2e/`.
 - Every UI change is checked on phones as well as desktop: at least 320px and 390px wide, light and dark, with no horizontal scroll, before it ships.

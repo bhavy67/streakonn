@@ -13,3 +13,5 @@ android/.gradle/
 android/local.properties
 *.keystore
 *.jks
+test-results/
+playwright-report/
