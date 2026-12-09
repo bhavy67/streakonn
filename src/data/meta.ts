@@ -1,0 +1,18 @@
+import { db } from './db';
+
+/** Keys stored in the meta table. */
+export const MetaKey = {
+  welcomed: 'welcomed',
+  lastExportAt: 'lastExportAt',
+  backupNudgeSnoozedUntil: 'backupNudgeSnoozedUntil',
+  /** `milestoneSeen:<runId>` → highest milestone (days) already shown for that run */
+  milestoneSeen: (runId: string) => `milestoneSeen:${runId}`,
+} as const;
+
+export async function getMeta<T>(key: string): Promise<T | undefined> {
+  return (await db.meta.get(key))?.value as T | undefined;
+}
+
+export async function setMeta(key: string, value: unknown): Promise<void> {
+  await db.meta.put({ key, value });
+}
