@@ -1,0 +1,28 @@
+/* Pets: flat shapes, three tints per species, an outline for contrast on light and dark. No gradients. */
+.pet { --line: #3D3A33; width: 100%; height: auto; overflow: visible; }
+.pet-chick  { --body: #F6D45C; --belly: #FCEAA8; --accent: #F08A3C; --shade: #E7B93A; }
+.pet-frog   { --body: #9AD27A; --belly: #D3EDB9; --accent: #6FAF55; --shade: #74B25A; }
+.pet-mochi  { --body: #F5C9D6; --belly: #FCE6ED; --accent: #E58FA8; --shade: #E8A9BC; }
+.pet-sprout { --body: #BFE3B4; --belly: #E1F2D9; --accent: #5FA85A; --shade: #8CC58A; }
+
+.pet .ground { fill: var(--surface-2); }
+.pet .body { fill: var(--body); stroke: var(--line); stroke-width: 2.4; stroke-linejoin: round; }
+.pet .part { fill: var(--body); stroke: var(--line); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.pet .belly { fill: var(--belly); }
+.pet .spot { fill: var(--shade); }
+.pet .acc { fill: var(--accent); stroke: var(--line); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.pet .line { fill: none; stroke: var(--line); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pet .eye { fill: #25231F; }
+.pet .shine { fill: #fff; }
+.pet .cheek { fill: #F28DA6; opacity: 0.55; }
+.pet .sclera { fill: #fff; stroke: var(--line); stroke-width: 2.4; }
+.pet .petal { fill: #fff; stroke: var(--line); stroke-width: 1.8; }
+.pet .flower-eye { fill: #F6D45C; stroke: var(--line); stroke-width: 1.8; }
+.pet .zzz { fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pet .star { fill: var(--ink-3); opacity: 0.75; }
+.pet .dust { fill: var(--ink-3); opacity: 0.6; }
+
+.pet-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: pet-bob 3.4s var(--ease) infinite; }
+.pet-wobble { transform-box: fill-box; transform-origin: 50% 100%; animation: pet-wobble 4s var(--ease) infinite; }
+@keyframes pet-bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-1.5px) scaleY(1.025); } }
+@keyframes pet-wobble { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-4deg); } 86% { transform: rotate(4deg); } 94% { transform: rotate(-2deg); } }

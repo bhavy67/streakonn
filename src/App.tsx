@@ -14,6 +14,7 @@ import { ReminderSync } from './notify/ReminderSync';
 
 // Settings carries the backup validator (zod); load it only when opened.
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+const PetGallery = import.meta.env.DEV ? lazy(() => import('./pets/PetGallery').then((m) => ({ default: m.PetGallery }))) : null;
 const Insights = lazy(() => import('./screens/Insights').then((m) => ({ default: m.Insights })));
 
 export function App() {
@@ -42,6 +43,7 @@ export function App() {
         <Route path="/s/:id" element={<StreakDetail />} />
         <Route path="/settings" element={<Suspense fallback={null}><Settings /></Suspense>} />
         <Route path="/insights" element={<Suspense fallback={null}><Insights /></Suspense>} />
+        {PetGallery && <Route path="/pets-preview" element={<Suspense fallback={null}><PetGallery /></Suspense>} />}
         <Route path="*" element={<Home />} />
       </Routes>
       <MilestoneWatcher />
