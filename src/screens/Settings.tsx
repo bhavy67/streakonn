@@ -121,6 +121,7 @@ export function Settings() {
       <section className="group about">
         <span className="label">About</span>
         <p>Your streaks never leave this device. StreakOnn has no account, no server and no analytics, so a backup file is the only copy outside this browser or phone.</p>
+        <p><a href="/privacy/index.html">Privacy policy</a></p>
         <p className="mono">Version {__APP_VERSION__}</p>
       </section>
 

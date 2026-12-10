@@ -38,7 +38,10 @@ test('a milestone is celebrated once, as it is crossed', async ({ page }) => {
   await expect(page.locator('.toast', { hasText: 'Still on.' })).toHaveCount(0);
   // Step through time; one big jump would also expire the toast before it can be seen.
   const toast = page.locator('.toast', { hasText: '3 days. Still on.' });
-  for (let i = 0; i < 40 && !(await toast.count()); i++) await page.clock.fastForward(5_000);
+  for (let i = 0; i < 60 && !(await toast.count()); i++) {
+    await page.clock.fastForward(5_000);
+    await page.waitForTimeout(40); // let the watcher's effect run before the next step
+  }
   await expect(toast).toBeVisible();
   await expect(toast.getByRole('button', { name: 'Share' })).toBeVisible();
 });

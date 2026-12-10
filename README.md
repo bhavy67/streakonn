@@ -41,5 +41,6 @@ src/
 ## Platforms
 - Web: installable, offline-capable PWA
 - Android: the same app wrapped with Capacitor (`app.streakonn`), built from the `android/` folder. See `docs/ANDROID.md`.
+- Google Play: listing copy, form answers and the release steps are in `docs/PLAY-LISTING.md`. The privacy policy is the static page `public/privacy/index.html`, served at `/privacy`.
 
 First run of `npm run e2e` on a new machine: `npx playwright install chromium`. The suite builds the app and serves it on port 4173.
