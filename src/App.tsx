@@ -7,7 +7,7 @@ import { useLocked } from './lock/useLock';
 import { LockScreen } from './screens/LockScreen';
 import { Home } from './screens/Home';
 import { MilestoneWatcher } from './screens/MilestoneWatcher';
-import { StreakDetail } from './screens/StreakDetail';
+import { StreakDetail } from './screens/lazy';
 import { Welcome } from './screens/Welcome';
 import { Toasts } from './ui/toast';
 import { ReminderSync } from './notify/ReminderSync';
@@ -43,7 +43,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home startNew={startNew} onStartNewHandled={() => setStartNew(false)} />} />
-        <Route path="/s/:id" element={<StreakDetail />} />
+        <Route path="/s/:id" element={<Suspense fallback={null}><StreakDetail /></Suspense>} />
         <Route path="/settings" element={<Suspense fallback={null}><Settings /></Suspense>} />
         <Route path="/meadow" element={<Suspense fallback={null}><Meadow /></Suspense>} />
         <Route path="/insights" element={<Suspense fallback={null}><Insights /></Suspense>} />

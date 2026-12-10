@@ -1,7 +1,7 @@
 {
   "name": "streakonn",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.5.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "prepare": "git config core.hooksPath .githooks || true",
+    "size": "node scripts/check-size.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

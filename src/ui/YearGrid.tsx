@@ -1,4 +1,5 @@
-import { addDays, format, startOfISOWeek, subWeeks } from 'date-fns';
+import { addDays, startOfISOWeek, subWeeks } from 'date-fns';
+import { format } from '../domain/format-date';
 import { useLayoutEffect, useRef } from 'react';
 import { toDateKey } from '../domain/dates';
 import { dayState, dayStateLabel, type DayModel } from './days';

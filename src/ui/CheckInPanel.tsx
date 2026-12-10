@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format } from '../domain/format-date';
 import { checkInCopy, petAtRisk, petRests } from '../copy';
 import { checkIn, clearCheckIn, logAmount, restoreHabit, resumeHabit, slip } from '../data/actions';
 import { formatAmount, stepFor } from '../domain/amounts';

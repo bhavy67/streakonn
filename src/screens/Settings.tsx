@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format } from '../domain/format-date';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { eraseAll } from '../data/actions';

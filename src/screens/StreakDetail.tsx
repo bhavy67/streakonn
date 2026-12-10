@@ -1,4 +1,5 @@
-import { addDays, eachMonthOfInterval, endOfMonth, format, getISODay, startOfMonth } from 'date-fns';
+import { addDays, eachMonthOfInterval, endOfMonth, getISODay, startOfMonth } from 'date-fns';
+import { format } from '../domain/format-date';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { checkInCopy, targetLabel } from '../copy';

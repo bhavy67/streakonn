@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { exportBackup } from '../data/backup';
 import { MetaKey, setMeta } from '../data/meta';
-import { format } from 'date-fns';
+import { format } from '../domain/format-date';
 import { DAY, MINUTE, headline } from '../domain/duration';
 import { activeRun, displayName, runDuration } from '../domain/streak';
 import type { HabitData } from '../hooks/useData';
 import { useAllHabitData, useMeta } from '../hooks/useData';
 import { useNow } from '../hooks/useNow';
 import { Icon } from '../ui/Icon';
-import { HabitSheet } from './HabitSheet';
-import { SlipSheet } from './SlipSheet';
+import { HabitSheet, SlipSheet } from './lazy';
 import { StreakCard } from './StreakCard';
 
 export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onStartNewHandled?: () => void }) {
@@ -83,8 +82,10 @@ export function Home({ startNew, onStartNewHandled }: { startNew?: boolean; onSt
         <button className="fab" onClick={() => setCreating(true)}><Icon name="plus" size={20} />New streak</button>
       )}
 
-      <HabitSheet mode="new" open={creating} onClose={() => setCreating(false)} onCreated={(id) => navigate(`/s/${id}`)} />
-      <SlipSheet data={slipData} open={slipId !== null} onClose={() => setSlipId(null)} />
+      <Suspense fallback={null}>
+        <HabitSheet mode="new" open={creating} onClose={() => setCreating(false)} onCreated={(id) => navigate(`/s/${id}`)} />
+        <SlipSheet data={slipData} open={slipId !== null} onClose={() => setSlipId(null)} />
+      </Suspense>
     </main>
   );
 }

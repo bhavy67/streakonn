@@ -184,7 +184,7 @@ Play Store checklist (when we get there): developer account fee, privacy policy 
 ## 7. Non-functional requirements
 
 - Works offline after the first load. No network calls with user data, ever.
-- Initial JS under 150 KB gzipped. Home interactive under 2 s on a mid-range Android phone.
+- Initial JS under 150 KB gzipped, checked by `npm run size` after a build (129 KB at v0.5.2). The streak screen, the new and slip sheets, Settings, Insights, the Meadow and the share card load as their own chunks. Keep date-fns to the small helpers: its `format` and `parse` are replaced by `src/domain/format-date.ts` and a one-line parser. Home interactive under 2 s on a mid-range Android phone.
 - Counter ticks once per second, aligned to the second boundary; ticking stops when the tab is hidden and re-syncs on `visibilitychange`.
 - Accessibility: WCAG AA contrast; counters expose a readable label ("12 days, 4 hours") but are not `aria-live` (a ticking live region is noise); full keyboard use; `prefers-reduced-motion` respected.
 - Layout works from 320 px wide to desktop, light and dark, no horizontal scroll.
