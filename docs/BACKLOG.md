@@ -19,7 +19,7 @@ Done in v1.1: 4-digit PIN app lock (web), private names with an alias.
 
 ## Reminders
 Done in v1.1 (logic and settings; delivered once the Android app ships): daily check-in reminder and milestone notifications via Capacitor local notifications.
-- Test on real Android phones: exact alarms, battery optimisation, reboot (the plugin reschedules on boot; confirm).
+- Test on real Android phones (checklist in `docs/ANDROID.md`): exact alarms, battery optimisation, reboot (the plugin reschedules on boot; confirm).
 - Per-streak reminder times (gym in the morning, reading at night), if testers ask.
 - Web reminders are not reliable without a push server; revisit only if a backend is ever added.
 
@@ -45,9 +45,9 @@ Done in v1.1: slip patterns (weekday, time of day, words in notes), year grid, t
 - Localisation (Hindi first).
 
 ## Engineering
-- Android export via Capacitor Filesystem/Share plugins (web download doesn't work in the WebView).
+Done in v0.6: Android export through the share sheet.
 
 ## Sharing
 Done in v1.1: milestone share card, generated on device.
-- Android: share the card through the Capacitor Share plugin (Web Share with files isn't available in every WebView).
+Done in v0.6: Android card sharing through the share sheet.
 - A 9:16 story-sized variant if people ask for it.

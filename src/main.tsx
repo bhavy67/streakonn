@@ -8,9 +8,11 @@ import './styles/screens.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { isNativeApp } from './native/files';
 import { App } from './App';
 
-registerSW({ immediate: true });
+// The Android app already carries every file, and a service worker inside it would only hold stale copies after an update.
+if (!isNativeApp()) registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

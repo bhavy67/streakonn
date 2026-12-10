@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { splitDuration } from '../domain/duration';
+import { isNativeApp, shareFile } from '../native/files';
 import { petsOfRun } from '../domain/pets';
 import { PetArt } from '../pets/Pet';
 import { svgToDataUrl } from '../share/svg';
@@ -54,11 +55,13 @@ function ShareForm({ data, onClose }: { data: HabitData; onClose: () => void }) 
     return () => { gone = true; if (made) URL.revokeObjectURL(made); };
   }, [days, showName, theme, withPet, habit.name, active]);
 
-  const canShare = Boolean(file && navigator.canShare?.({ files: [file] }));
+  const native = isNativeApp();
+  const canShare = native || Boolean(file && navigator.canShare?.({ files: [file] }));
 
   const share = async () => {
     if (!file) return;
     try {
+      if (native) { if (await shareFile(file.name, file, 'StreakOnn')) onClose(); return; }
       await navigator.share({ files: [file], title: 'StreakOnn' });
       onClose();
     } catch (e) {
@@ -96,7 +99,7 @@ function ShareForm({ data, onClose }: { data: HabitData; onClose: () => void }) 
       )}
       <div className="sheet-actions">
         {canShare && <button className="btn btn-ink btn-block" disabled={!file} onClick={share}>Share</button>}
-        <button className={`btn btn-block${canShare ? '' : ' btn-ink'}`} disabled={!file} onClick={save}>Save image</button>
+        {!native && <button className={`btn btn-block${canShare ? '' : ' btn-ink'}`} disabled={!file} onClick={save}>Save image</button>}
       </div>
     </>
   );

@@ -22,6 +22,8 @@ npm run dev        # http://localhost:5173
 npm test           # domain and data tests (Vitest)
 npm run e2e        # smoke tests of the main flows in a phone-sized browser (Playwright)
 npm run build      # typecheck + production build with service worker
+npm run size       # fails if the first download is over 150 KB gzipped (after a build)
+npm run android:debug  # website + debug APK, needs the Android SDK and Node 24 (docs/ANDROID.md)
 ```
 
 Stack: React, TypeScript, Vite, Dexie (IndexedDB), zod (backup validation), date-fns, vite-plugin-pwa.
@@ -38,6 +40,6 @@ src/
 
 ## Platforms
 - Web: installable, offline-capable PWA
-- Android: the same app wrapped with Capacitor, published on Google Play
+- Android: the same app wrapped with Capacitor (`app.streakonn`), built from the `android/` folder. See `docs/ANDROID.md`.
 
 First run of `npm run e2e` on a new machine: `npx playwright install chromium`. The suite builds the app and serves it on port 4173.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { syncStatusBar } from '../native/chrome';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 const KEY = 'streakonn.theme';
@@ -15,6 +16,7 @@ function apply(pref: ThemePref) {
   else root.dataset.theme = pref;
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0D0D0C' : '#F7F7F4');
+  void syncStatusBar(dark);
 }
 
 export function useTheme(): [ThemePref, (p: ThemePref) => void] {

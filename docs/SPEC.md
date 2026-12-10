@@ -153,7 +153,7 @@ A screen reached from Home's top bar, plus a section on each streak's screen.
 - **Export**: downloads `streakonn-backup-YYYY-MM-DD.json` with `{ app: 'streakonn', schemaVersion, exportedAt, habits, runs, checkIns }`. `schemaVersion` 2 added the v1.1 fields; all are optional, so version 1 files still import.
 - **Import**: validates the file (zod), shows what it contains ("3 streaks, 412 check-ins"), then replaces all current data after confirmation. Merge is in the backlog.
 - **Backup nudge**: once the oldest streak is a week old and there has been no export in 30 days, a dismissible line on Home: "Last backup: never. Export a copy." "Later" snoozes 30 days. (Waiting a week avoids nagging brand-new users.)
-- Android note: `<a download>` doesn't save files inside the Capacitor WebView. The Android build needs the Filesystem/Share plugins for export; import via file input works.
+- Android: `<a download>` doesn't save files inside the Capacitor WebView, so in the app an export opens the system share sheet on the file (Filesystem and Share plugins). Import through the file input works. See `docs/ANDROID.md`.
 - **Erase all data**: in Settings, two-step confirm.
 
 ### 4.13 Settings

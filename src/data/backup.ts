@@ -1,4 +1,5 @@
 import { db, SCHEMA_VERSION } from './db';
+import { isNativeApp, shareFile } from '../native/files';
 import { MetaKey, setMeta } from './meta';
 import type { CheckIn, Habit, Run } from '../domain/types';
 
@@ -26,6 +27,11 @@ export function backupFileName(d = new Date()): string {
 export async function exportBackup(): Promise<void> {
   const backup = await buildBackup();
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  if (isNativeApp()) {
+    // The app's WebView can't download a file. Hand it to the share sheet, where "Save to Drive" or "Files" keeps it.
+    if (await shareFile(backupFileName(), blob, 'StreakOnn backup')) await setMeta(MetaKey.lastExportAt, backup.exportedAt);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
