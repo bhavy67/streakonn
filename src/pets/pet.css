@@ -4,11 +4,17 @@
 .pet-frog   { --body: #9AD27A; --belly: #D3EDB9; --accent: #6FAF55; --shade: #74B25A; }
 .pet-mochi  { --body: #F5C9D6; --belly: #FCE6ED; --accent: #E58FA8; --shade: #E8A9BC; }
 .pet-sprout { --body: #BFE3B4; --belly: #E1F2D9; --accent: #5FA85A; --shade: #8CC58A; }
+.pet-bunny  { --body: #EFE6D8; --belly: #FFF9F0; --accent: #E79AA9; --shade: #DCCBB0; }
+.pet-bear   { --body: #CBA47E; --belly: #EBD7BD; --accent: #8A6446; --shade: #B88D66; }
+.pet-turtle { --body: #86CBC2; --belly: #D2EEEA; --accent: #E2AE55; --shade: #62B0A6; }
+.pet-penguin { --body: #7D8CA0; --belly: #F6F2EA; --accent: #F0A03C; --shade: #66748A; }
 
 .pet .ground { fill: var(--surface-2); }
 .pet .body { fill: var(--body); stroke: var(--line); stroke-width: 2.4; stroke-linejoin: round; }
 .pet .part { fill: var(--body); stroke: var(--line); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .pet .belly { fill: var(--belly); }
+.pet .scute { fill: #C98E36; }
+.pet .inner { fill: var(--accent); opacity: 0.5; }
 .pet .spot { fill: var(--shade); }
 .pet .acc { fill: var(--accent); stroke: var(--line); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .pet .line { fill: none; stroke: var(--line); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

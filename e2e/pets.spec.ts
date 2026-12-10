@@ -151,3 +151,24 @@ test('pets: gentle mode puts the pet to sleep on a slip and it carries on', asyn
   await expect(page.getByText(/is gone|lost/i)).toHaveCount(0);
   check();
 });
+
+test('pets: all eight species can be picked, and the choice is kept', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start your first streak' }).click();
+  const d = sheet(page);
+  await d.getByRole('button', { name: 'Gym', exact: true }).click();
+  await expect(d.getByRole('group', { name: 'Pet' }).getByRole('button')).toHaveCount(8);
+  await d.getByRole('group', { name: 'Pet' }).getByRole('button', { name: 'Penguin' }).click();
+  await d.locator('form button.btn-ink').click();
+  await page.waitForURL(/\/s\//);
+  await expect(page.locator('svg.pet-penguin').first()).toBeVisible();
+
+  // Change it later from the edit sheet.
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await sheet(page).getByRole('button', { name: /^Edit/ }).click();
+  await sheet(page).getByRole('group', { name: 'Pet' }).getByRole('button', { name: 'Turtle' }).click();
+  await sheet(page).locator('form button.btn-ink').click();
+  await expect(page.locator('svg.pet-turtle').first()).toBeVisible();
+  check();
+});

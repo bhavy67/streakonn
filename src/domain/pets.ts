@@ -5,13 +5,23 @@ import type { Habit, PetSpecies, Run } from './types';
 /** Days a pet takes to grow up. The only place this number lives. */
 export const PET_DAYS = 21;
 
-export const SPECIES: readonly PetSpecies[] = ['chick', 'frog', 'mochi', 'sprout'];
+export const SPECIES: readonly PetSpecies[] = ['chick', 'frog', 'mochi', 'sprout', 'bunny', 'bear', 'turtle', 'penguin'];
+
+/**
+ * The species a habit gets when none was chosen (older habits). Never grows: adding a species must not
+ * change the face of a pet that already exists.
+ */
+const DEFAULT_POOL: readonly PetSpecies[] = ['chick', 'frog', 'mochi', 'sprout'];
 
 export const SPECIES_LABEL: Record<PetSpecies, string> = {
   chick: 'Chick',
   frog: 'Frog',
   mochi: 'Mochi',
   sprout: 'Sprout',
+  bunny: 'Bunny',
+  bear: 'Bear',
+  turtle: 'Turtle',
+  penguin: 'Penguin',
 };
 
 const NAMES = [
@@ -61,7 +71,7 @@ function hash(s: string): number {
 }
 
 export function speciesOf(habit: Pick<Habit, 'id' | 'pet'>): PetSpecies {
-  return habit.pet ?? SPECIES[hash(habit.id) % SPECIES.length]!;
+  return habit.pet ?? DEFAULT_POOL[hash(habit.id) % DEFAULT_POOL.length]!;
 }
 
 /** The first name from the list, starting at `seed`, that isn't in `used` (lower case). Past the list: "Pip 2". */

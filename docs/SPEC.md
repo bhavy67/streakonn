@@ -34,7 +34,7 @@ interface Habit {
   archivedAt?: string;       // archived: hidden from Home and paused
   private?: boolean;         // show alias (or "Private") on Home and in notifications
   alias?: string;
-  pet?: 'chick' | 'frog' | 'mochi' | 'sprout';  // companion species; absent = picked from the id
+  pet?: 'chick' | 'frog' | 'mochi' | 'sprout' | 'bunny' | 'bear' | 'turtle' | 'penguin';  // companion species; absent = picked from the id, always one of the first four
 }
 
 interface Run {                // one unbroken stretch
@@ -255,3 +255,7 @@ A global setting, off by default (Settings, Pets: "Pet is lost" or "Gentle"). It
 - Nothing is rewritten when the setting changes. Each slip is decided when it happens, so pets already lost stay lost and pets already put to sleep stay kept.
 - The slip sheet says "{name} will sleep, and carry on from day N of 21." and afterwards a toast says "{name} slept through it." There is no loss sheet.
 - Backup schema version 5. Older files still import.
+
+### More species (v0.5.1)
+
+Eight species can be picked: chick, frog, mochi, sprout, bunny, bear, turtle, penguin. A new streak starts on a random one. A habit with no stored species, which only older data has, still gets one of the first four from its id, so adding species never changes a pet that already exists.

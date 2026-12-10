@@ -95,7 +95,7 @@ Rules:
 One pet per 21 counted days of a streak. Rules are in `docs/PLAN-v2.md`; this is how they look.
 
 - **Shapes:** flat, soft, round. A 2.4px dark outline (`#3D3A33`) keeps every pet readable on the light and the dark background. Three tints per species (body, belly, accent). No gradients, glows or shadows beyond a flat ground ellipse.
-- **Species:** chick, frog, mochi, sprout. All original. Each has five stages: egg, hatchling, young, grown-up, released (grown-up with a small flower).
+- **Species:** chick, frog, mochi, sprout, bunny, bear, turtle, penguin. All original. The bunny is cream, the bear tan, the turtle teal with a golden shell, the penguin slate blue. Each has five stages: egg, hatchling, young, grown-up, released (grown-up with a small flower).
 - **Growth:** the body scales from 70% on day 1 to 100% on day 21, so it grows a little every day. New features appear at day 1, 7 and 14.
 - **Moods:** happy, hungry (build habits, until today is checked in), asleep (paused or archived). Moods are drawn with the face only: eyes, brows, mouth.
 - **Lost:** a quiet grey star with three dots. Never red, never a grave, never a sad face.

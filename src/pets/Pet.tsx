@@ -90,6 +90,10 @@ function Egg({ species, mood }: { species: PetSpecies; mood: PetMood }) {
     frog: <><circle className="spot" cx="50" cy="58" r="5" /><circle className="spot" cx="71" cy="70" r="4" /><circle className="spot" cx="53" cy="86" r="3.4" /></>,
     mochi: <><circle className="spot" cx="48" cy="62" r="4" /><circle className="spot" cx="70" cy="58" r="3" /><circle className="spot" cx="62" cy="80" r="4.4" /><circle className="spot" cx="44" cy="88" r="2.8" /></>,
     sprout: <path className="acc" d="M60 54 c-14 -4 -18 -16 -16 -22 c12 0 20 8 16 22 z" />,
+    bunny: <><circle className="spot" cx="50" cy="58" r="2.6" /><circle className="spot" cx="70" cy="62" r="2.6" /><circle className="spot" cx="60" cy="76" r="3" /><circle className="spot" cx="48" cy="88" r="2.4" /><circle className="spot" cx="72" cy="86" r="2.4" /></>,
+    bear: <><circle className="spot" cx="60" cy="80" r="7" /><circle className="spot" cx="49" cy="68" r="3.2" /><circle className="spot" cx="60" cy="63" r="3.2" /><circle className="spot" cx="71" cy="68" r="3.2" /></>,
+    turtle: <><path className="spot" d="M50 56 l9 -4 l9 4 l0 10 l-9 4 l-9 -4 z" /><path className="spot" d="M40 78 l8 -3 l8 3 l0 9 l-8 3 l-8 -3 z" /><path className="spot" d="M64 80 l8 -3 l8 3 l0 9 l-8 3 l-8 -3 z" /></>,
+    penguin: <><ellipse className="belly" cx="60" cy="82" rx="15" ry="18" /><path className="acc" d="M55 62 h10 l-5 6 z" /></>,
   };
   return (
     <>
@@ -207,6 +211,97 @@ function Sprout({ stage, mood }: { stage: PetStage; mood: PetMood }) {
   );
 }
 
+function Bunny({ stage, mood }: { stage: PetStage; mood: PetMood }) {
+  const tall = stage >= 2;
+  const ry = tall ? 21 : 11;
+  const cy = tall ? 38 : 46;
+  return (
+    <>
+      <ellipse className="part" cx="47" cy={cy} rx="8.5" ry={ry} transform={`rotate(-9 47 60)`} />
+      <ellipse className="part" cx="73" cy={cy} rx="8.5" ry={ry} transform={`rotate(9 73 60)`} />
+      <ellipse className="inner" cx="47" cy={cy + 2} rx="4" ry={ry - 6} transform={`rotate(-9 47 60)`} />
+      <ellipse className="inner" cx="73" cy={cy + 2} rx="4" ry={ry - 6} transform={`rotate(9 73 60)`} />
+      {stage >= 3 && <circle className="part" cx="93" cy="96" r="7" />}
+      <ellipse className="body" cx="60" cy="78" rx="32" ry="28" />
+      <ellipse className="belly" cx="60" cy="90" rx="19" ry="13" />
+      {stage >= 3 && <><ellipse className="part" cx="44" cy="104" rx="10" ry="5.5" /><ellipse className="part" cx="76" cy="104" rx="10" ry="5.5" /></>}
+      {stage >= 2 && <path className="line" d="M33 80 h-9 M34 86 l-8 3 M87 80 h9 M86 86 l8 3" />}
+      <Eyes mood={mood} y={72} dx={14} />
+      <Cheeks y={81} dx={24} />
+      <path className="acc" d="M57.5 78 h5 l-2.5 3 z" />
+      {mood === 'hungry' ? <ellipse className="eye" cx="60" cy="88" rx="2.6" ry="3.2" /> : mood === 'asleep' ? <path className="line" d="M56.5 86 h7" /> : <path className="line" d="M54 85 q3 3.5 6 0 q3 3.5 6 0" />}
+    </>
+  );
+}
+
+function Bear({ stage, mood }: { stage: PetStage; mood: PetMood }) {
+  const r = stage === 1 ? 8 : 10;
+  return (
+    <>
+      <circle className="part" cx="36" cy="48" r={r} />
+      <circle className="part" cx="84" cy="48" r={r} />
+      <circle className="inner" cx="36" cy="48" r={r - 4.5} />
+      <circle className="inner" cx="84" cy="48" r={r - 4.5} />
+      {stage >= 3 && (
+        <>
+          <ellipse className="part" cx="26" cy="88" rx="8" ry="11" transform="rotate(18 26 88)" />
+          <ellipse className="part" cx="94" cy="88" rx="8" ry="11" transform="rotate(-18 94 88)" />
+          <ellipse className="part" cx="44" cy="104" rx="10" ry="6" />
+          <ellipse className="part" cx="76" cy="104" rx="10" ry="6" />
+        </>
+      )}
+      <ellipse className="body" cx="60" cy="76" rx="34" ry="30" />
+      <ellipse className="belly" cx="60" cy="92" rx="19" ry="12" />
+      <ellipse className="belly" cx="60" cy="79" rx="12" ry="9" />
+      <Eyes mood={mood} y={66} dx={16} />
+      <Cheeks y={76} dx={27} />
+      <ellipse className="eye" cx="60" cy="75" rx="3.6" ry="2.8" />
+      {mood === 'hungry' ? <ellipse className="eye" cx="60" cy="83" rx="2.6" ry="3.2" /> : mood === 'asleep' ? <path className="line" d="M56.5 82 h7" /> : <path className="line" d="M54.5 81 q5.5 5 5.5 0 q0 5 5.5 0" />}
+    </>
+  );
+}
+
+function Turtle({ stage, mood }: { stage: PetStage; mood: PetMood }) {
+  const peak = stage === 1 ? 58 : stage === 2 ? 48 : 38;
+  const top = 94 - (94 - peak) * 0.75 + 9; // a little under the top of the dome
+  return (
+    <>
+      <ellipse className="part" cx="28" cy="100" rx="9" ry="6.5" />
+      <ellipse className="part" cx="92" cy="100" rx="9" ry="6.5" />
+      {stage >= 3 && <path className="part" d="M98 94 q13 0 15 -8 q-7 2 -15 0 z" />}
+      <path className="acc" d={`M18 94 C16 ${peak} 104 ${peak} 102 94 Z`} />
+      {stage >= 2 && <><circle className="scute" cx="32" cy="82" r="5" /><circle className="scute" cx="88" cy="82" r="5" /></>}
+      {stage >= 3 && <><circle className="scute" cx="41" cy={top + 6} r="4.6" /><circle className="scute" cx="79" cy={top + 6} r="4.6" /><circle className="scute" cx="60" cy={top} r="5" /></>}
+      <ellipse className="body" cx="60" cy="88" rx="19" ry="16" />
+      <ellipse className="belly" cx="60" cy="95" rx="11" ry="6.5" />
+      <Eyes mood={mood} y={83} dx={9} />
+      <Cheeks y={90} dx={15} />
+      {mood === 'hungry' ? <ellipse className="eye" cx="60" cy="93" rx="2.2" ry="2.8" /> : mood === 'asleep' ? <path className="line" d="M56.5 92 h7" /> : <path className="line" d="M55.5 90.5 q4.5 4.5 9 0" />}
+    </>
+  );
+}
+
+function Penguin({ stage, mood }: { stage: PetStage; mood: PetMood }) {
+  const fl = stage >= 2 ? 15 : 10;
+  return (
+    <>
+      {stage >= 3 && <path className="part" d="M52 42 q8 -11 16 0 z" />}
+      <ellipse className="part" cx="27" cy="78" rx="7" ry={fl} transform="rotate(14 27 78)" />
+      <ellipse className="part" cx="93" cy="78" rx="7" ry={fl} transform="rotate(-14 93 78)" />
+      <ellipse className="body" cx="60" cy="72" rx="32" ry="34" />
+      <ellipse className="belly" cx="60" cy="82" rx="20" ry="22" />
+      <ellipse className="belly" cx="48" cy="60" rx="9.5" ry="10.5" />
+      <ellipse className="belly" cx="72" cy="60" rx="9.5" ry="10.5" />
+      <Eyes mood={mood} y={60} dx={12} />
+      <Cheeks y={72} dx={22} />
+      {mood === 'hungry'
+        ? <><path className="acc" d="M55 67 h10 l-5 4 z" /><path className="acc" d="M55.5 74 h9 l-4.5 4.2 z" /></>
+        : <path className="acc" d={mood === 'asleep' ? 'M55 67 h10 l-5 6 z' : 'M54 66 h12 l-6 8 z'} />}
+      <path className="acc" d="M44 103 q-5 3 -12 1 q3 -5 9 -5 z M76 103 q5 3 12 1 q-3 -5 -9 -5 z" />
+    </>
+  );
+}
+
 function Star() {
   return (
     <>
@@ -218,6 +313,12 @@ function Star() {
     </>
   );
 }
+
+/** Where a released pet wears its flower. */
+const FLOWER: Record<PetSpecies, [number, number]> = {
+  chick: [84, 40], frog: [84, 36], mochi: [60, 46], sprout: [84, 40],
+  bunny: [94, 62], bear: [60, 41], turtle: [84, 66], penguin: [88, 44],
+};
 
 export function PetArt({ species, stage, growth = 1, mood = 'happy', lost = false, label, still = false, className }: PetArtProps) {
   const scale = stage === 0 ? 0.82 : stage === 4 ? 1 : growthScale(growth);
@@ -232,7 +333,11 @@ export function PetArt({ species, stage, growth = 1, mood = 'happy', lost = fals
             {species === 'frog' && <Frog stage={stage} mood={mood} />}
             {species === 'mochi' && <Mochi stage={stage} mood={mood} />}
             {species === 'sprout' && <Sprout stage={stage} mood={mood} />}
-            {stage === 4 && <Flower x={species === 'mochi' ? 60 : 84} y={species === 'mochi' ? 46 : species === 'frog' ? 36 : 40} />}
+            {species === 'bunny' && <Bunny stage={stage} mood={mood} />}
+            {species === 'bear' && <Bear stage={stage} mood={mood} />}
+            {species === 'turtle' && <Turtle stage={stage} mood={mood} />}
+            {species === 'penguin' && <Penguin stage={stage} mood={mood} />}
+            {stage === 4 && <Flower x={FLOWER[species][0]} y={FLOWER[species][1]} />}
           </g>
         </g>
         {mood === 'asleep' && <Zzz />}

@@ -19,7 +19,7 @@ const BackupSchema = z.object({
     archivedAt: iso.optional(),
     private: z.boolean().optional(),
     alias: z.string().max(40).optional(),
-    pet: z.enum(['chick', 'frog', 'mochi', 'sprout']).optional(),
+    pet: z.enum(['chick', 'frog', 'mochi', 'sprout', 'bunny', 'bear', 'turtle', 'penguin']).optional(),
     goal: z.object({ amount: z.number().int().min(1).max(10000), unit: z.string().min(1).max(16) }).optional(),
   })),
   runs: z.array(z.object({

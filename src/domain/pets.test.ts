@@ -18,6 +18,12 @@ describe('species and names', () => {
   it('uses the chosen species, else a stable one from the habit id', () => {
     expect(speciesOf({ id: 'x', pet: 'frog' })).toBe('frog');
     expect(SPECIES).toContain(speciesOf({ id: 'x' }));
+  });
+  it('has eight species, each with a label, and a habit that never chose one keeps one of the original four', () => {
+    expect(SPECIES).toHaveLength(8);
+    expect(new Set(SPECIES).size).toBe(8);
+    for (let i = 0; i < 200; i++) expect(['chick', 'frog', 'mochi', 'sprout']).toContain(speciesOf({ id: `habit-${i}` }));
+    expect(speciesOf({ id: 'x', pet: 'penguin' })).toBe('penguin');
     expect(speciesOf({ id: 'x' })).toBe(speciesOf({ id: 'x' }));
   });
   it('names are stable and change by chapter', () => {

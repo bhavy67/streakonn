@@ -8,7 +8,7 @@ export interface Goal {
   unit: string;
 }
 
-export type PetSpecies = 'chick' | 'frog' | 'mochi' | 'sprout';
+export type PetSpecies = 'chick' | 'frog' | 'mochi' | 'sprout' | 'bunny' | 'bear' | 'turtle' | 'penguin';
 
 export interface Habit {
   id: string;
