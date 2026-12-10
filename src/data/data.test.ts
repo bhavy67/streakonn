@@ -272,13 +272,13 @@ describe('counts and amounts', () => {
     const yesterday = toDateKey(addDays(now, -1));
     await db.checkIns.put({ id: `${id}:${yesterday}`, habitId: id, date: yesterday, status: 'done', amount: 8, at: now.toISOString() });
     await logAmount(id, today, 5, now);
-    await updateHabit(id, { goal: { amount: 4, unit: 'glasses' } });
+    await updateHabit(id, { goal: { amount: 4, unit: 'glasses' } }, now);
     expect((await db.checkIns.get(`${id}:${today}`))?.status).toBe('done');
     expect((await db.checkIns.get(`${id}:${yesterday}`))?.status).toBe('done');
-    await updateHabit(id, { goal: { amount: 20, unit: 'glasses' } });
+    await updateHabit(id, { goal: { amount: 20, unit: 'glasses' } }, now);
     expect((await db.checkIns.get(`${id}:${today}`))?.status).toBe('partial');
     expect((await db.checkIns.get(`${id}:${yesterday}`))?.status).toBe('done');
-    await updateHabit(id, { goal: undefined });
+    await updateHabit(id, { goal: undefined }, now);
     expect(await db.checkIns.get(`${id}:${today}`)).toBeUndefined();
     expect((await db.checkIns.get(`${id}:${yesterday}`))?.status).toBe('done');
     expect((await db.habits.get(id))?.goal).toBeUndefined();

@@ -77,7 +77,7 @@ function cleanTarget(kind: HabitKind, target: number | undefined): number | unde
 export type HabitPatch = Partial<Pick<Habit, 'name' | 'kind' | 'weeklyTarget' | 'private' | 'alias' | 'pet' | 'goal'>>;
 
 /** Updates editable fields. A field set to undefined is removed. */
-export async function updateHabit(id: string, patch: HabitPatch): Promise<void> {
+export async function updateHabit(id: string, patch: HabitPatch, now = new Date()): Promise<void> {
   if (patch.name !== undefined) {
     patch.name = patch.name.trim();
     if (!patch.name) throw new ActionError('Give the streak a name.');
@@ -96,7 +96,7 @@ export async function updateHabit(id: string, patch: HabitPatch): Promise<void> 
     if (goal) h.goal = goal;
     else delete h.goal;
   });
-  await reviewToday(id);
+  await reviewToday(id, now);
 }
 
 /**

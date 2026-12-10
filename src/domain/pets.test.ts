@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, HOUR } from './duration';
-import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petLostBySlip, petsOfRun, releaseDue, speciesOf, stageOf, unnamedPets } from './pets';
+import { PET_DAYS, SPECIES, currentPet, daysToRelease, defaultPetName, meadowOf, petLostBySlip, petsOfRun, hatchDue, releaseDue, speciesOf, stageOf, unnamedPets } from './pets';
 import type { Habit, Run } from './types';
 
 const T0 = Date.parse('2026-01-01T09:00:00.000Z');
@@ -128,6 +128,26 @@ describe('release and loss notices', () => {
   it('says nothing for ended runs or archived habits', () => {
     expect(releaseDue(habit(), run({ endAt: at(30 * DAY) }), 0, T0 + 31 * DAY).pet).toBeUndefined();
     expect(releaseDue(habit({ archivedAt: at(DAY) }), run(), 0, T0 + 22 * DAY).pet).toBeUndefined();
+  });
+});
+
+describe('hatching', () => {
+  it('happens one day into the chapter, and again after each release', () => {
+    expect(hatchDue(habit(), run(), undefined, T0 + HOUR)).toEqual({ pet: undefined, mark: 0 });
+    expect(hatchDue(habit(), run(), 0, T0 + DAY + HOUR)).toMatchObject({ pet: { chapter: 1, state: 'growing' }, mark: 1 });
+    expect(hatchDue(habit(), run(), 1, T0 + 21 * DAY + HOUR).pet).toBeUndefined();
+    expect(hatchDue(habit(), run(), 1, T0 + 22 * DAY + HOUR)).toMatchObject({ pet: { chapter: 2 }, mark: 2 });
+  });
+  it('is shown once', () => {
+    expect(hatchDue(habit(), run(), 1, T0 + 5 * DAY)).toEqual({ pet: undefined, mark: 1 });
+  });
+  it('a run first seen already hatched says nothing', () => {
+    expect(hatchDue(habit(), run(), undefined, T0 + DAY + HOUR)).toEqual({ pet: undefined, mark: 1 });
+    expect(hatchDue(habit(), run(), undefined, T0 + 10 * DAY)).toEqual({ pet: undefined, mark: 1 });
+  });
+  it('says nothing for ended runs or archived habits', () => {
+    expect(hatchDue(habit(), run({ endAt: at(5 * DAY) }), 0, T0 + 6 * DAY).pet).toBeUndefined();
+    expect(hatchDue(habit({ archivedAt: at(DAY) }), run(), 0, T0 + 2 * DAY).pet).toBeUndefined();
   });
 });
 

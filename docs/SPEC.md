@@ -241,3 +241,7 @@ A build habit can have a daily goal, such as 20 pages or 8 glasses. Quit habits 
 - Tapping "Done" on a day of a goal habit sets the amount to the goal. Changing the goal re-judges only today. Past days keep what was logged. Removing the goal turns partial days into blank days.
 - The calendar shows a partial day as a ring with a smaller dot. Tapping it marks the day done.
 - Backup schema version 4. Older files import unchanged.
+
+### Hatching moment (v0.4.1)
+
+An egg hatches one day into each chapter: day 1 of a new streak, and day 1 after every release. A sheet says "{name} has hatched." once, tracked by the `hatchSeen:<runId>` meta key. A streak first seen already hatched (backdated, or from an imported backup) says nothing, so a new streak never opens with a sheet. The hatching sheet stands in for the day-1 milestone toast, so the two never stack.

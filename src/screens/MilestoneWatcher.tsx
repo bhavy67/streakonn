@@ -35,6 +35,8 @@ export function MilestoneWatcher() {
       } else if (reached > seen) {
         void db.meta.put({ key: MetaKey.milestoneSeen(run.id), value: reached });
         const habitId = run.habitId;
+        // A pet hatches on day 1, and that moment says it. A toast on top would only repeat it.
+        if (reached === 1) continue;
         showToast({
           title: `${milestoneLabel(reached)}. Still on.`, body: name, milestone: true,
           action: { label: 'Share', onClick: () => navigate(`/s/${habitId}?share=1`) },

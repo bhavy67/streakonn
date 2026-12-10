@@ -4,8 +4,9 @@ import { PET_DAYS, type Pet } from '../domain/pets';
 import { Sheet } from '../ui/Sheet';
 import { PetArt } from './Pet';
 
-/** The two moments a pet has: it is released, or it is lost. Shown one at a time. */
+/** The moments a pet has: it hatches, it is released, or it is lost. Shown one at a time. */
 export type Moment =
+  | { kind: 'hatch'; pet: Pet; habitName: string }
   | { kind: 'release'; pet: Pet; habitId: string; habitName: string }
   | { kind: 'loss'; pet: Pet; habitName: string; /** Good news worth keeping, such as a best streak. */ note?: string };
 
@@ -33,7 +34,17 @@ export function PetMoments() {
   const go = (to: string) => { dismiss(); navigate(to); };
 
   return (
-    <Sheet open={Boolean(m)} onClose={dismiss} label={m?.kind === 'release' ? 'Pet released' : 'Pet lost'}>
+    <Sheet open={Boolean(m)} onClose={dismiss} label={m?.kind === 'release' ? 'Pet released' : m?.kind === 'hatch' ? 'Pet hatched' : 'Pet lost'}>
+      {m?.kind === 'hatch' && (
+        <div className="moment">
+          <div className="moment-art"><PetArt species={m.pet.species} stage={1} growth={m.pet.growth} label={`${m.pet.name}, just hatched`} /></div>
+          <h2 className="sheet-title">{m.pet.name} has hatched.</h2>
+          <p className="sheet-text">Day 1 of {m.habitName}. Still on. Check in each day and {m.pet.name} grows. {PET_DAYS - 1} days to go.</p>
+          <div className="sheet-actions">
+            <button className="btn btn-ink btn-block" onClick={dismiss}>Say hello</button>
+          </div>
+        </div>
+      )}
       {m?.kind === 'release' && (
         <div className="moment">
           <div className="moment-art"><PetArt species={m.pet.species} stage={4} growth={1} label={`${m.pet.name}, all grown`} /></div>

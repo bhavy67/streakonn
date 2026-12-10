@@ -104,3 +104,21 @@ test('pets: a slip warns which pet will be gone, and every pet has its own name'
   await expect.poll(async () => new Set(await page.locator('.meadow-pet b').allInnerTexts()).size).toBe(6);
   check();
 });
+
+test('pets: the egg hatches one day in, announced once', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.clock.install();
+  await page.goto('/');
+  await createStreak(page, { name: 'Walk', kind: 'build', quick: true, startAt: new Date(Date.now() - DAY + 2 * 60_000) });
+  // Let the watcher see the egg first. A streak found already hatched says nothing.
+  await page.waitForTimeout(500);
+  const hatch = page.getByRole('button', { name: 'Say hello' });
+  for (let i = 0; i < 40 && !(await hatch.count()); i++) await page.clock.fastForward(5_000);
+  await page.clock.fastForward(1_000);
+  await expect(page.getByRole('heading', { name: /has hatched/ })).toBeVisible();
+  await hatch.click();
+  await expect(hatch).toHaveCount(0);
+  await page.clock.fastForward(60_000);
+  await expect(hatch).toHaveCount(0);
+  check();
+});

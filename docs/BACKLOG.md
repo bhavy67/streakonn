@@ -5,7 +5,7 @@ Everything considered and deliberately left out of v1. Pick from here when plann
 ## Pets
 Done in v0.3: a pet for every 21 days of a streak, four species, Meadow, release and loss moments, share card with the pet, unique names.
 - "Gentle pets" setting: a slip puts the pet to sleep instead of losing it. Add only if testers find the loss too hard.
-- A small hatching moment on day 1.
+Done in v0.4.1: a hatching moment on day 1 of each chapter.
 - More species, and accessories for released pets, if people ask.
 - Chapter length as a setting (21 is a pet's growing time, not the time a habit takes: the research median is 66 days).
 - Health Connect (Android build): auto check-in for build habits from exercise sessions or steps, reading only those two data types.

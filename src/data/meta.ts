@@ -11,6 +11,8 @@ export const MetaKey = {
   milestoneSeen: (runId: string) => `milestoneSeen:${runId}`,
   /** `petsSeen:<runId>` → how many releases of that run were already shown */
   petsSeen: (runId: string) => `petsSeen:${runId}`,
+  /** `hatchSeen:<runId>` → how many hatchings of that run were already shown */
+  hatchSeen: (runId: string) => `hatchSeen:${runId}`,
   /** `weekKept:<runId>:<monday>` → the user chose to keep going after a short week */
   weekKept: (runId: string, week: string) => `weekKept:${runId}:${week}`,
 } as const;

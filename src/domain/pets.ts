@@ -189,6 +189,30 @@ export function petLostBySlip(habit: Habit, runs: readonly Run[], at: Date, now:
   return petsOfRun(habit, { ...active, endAt: at.toISOString() }, now).find((p) => p.state === 'lost');
 }
 
+/** A hatching that is due to be shown, and the count to remember once it has been. */
+export interface HatchDue {
+  pet?: Pet;
+  mark: number;
+}
+
+/**
+ * An egg hatches one day into each chapter. `seen` counts the hatchings already shown for this run.
+ * A run first seen with a pet already hatched (a backdated streak, an imported backup) says nothing,
+ * so a new streak never opens with a sheet.
+ */
+export function hatchDue(habit: Habit, run: Run, seen: number | undefined, now: number): HatchDue {
+  if (run.endAt !== null || habit.archivedAt) return { mark: seen ?? 0 };
+  const ms = runDuration(run, now);
+  const chapters = Math.floor(ms / (PET_DAYS * DAY));
+  const into = ms - chapters * PET_DAYS * DAY;
+  const hatched = into >= DAY;
+  const count = chapters + (hatched ? 1 : 0);
+  if (count === 0) return { mark: seen ?? 0 };
+  const pet = hatched ? petsOfRun(habit, run, now).find((p) => p.state === 'growing') : undefined;
+  if (seen === undefined) return { pet: undefined, mark: count };
+  return { pet: count > seen ? pet : undefined, mark: Math.max(count, seen) };
+}
+
 /** A release that is due to be shown, and the count to remember once it has been. */
 export interface ReleaseDue {
   pet?: Pet;

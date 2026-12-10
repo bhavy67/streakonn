@@ -34,10 +34,10 @@ test('every item in the streak menu opens its sheet', async ({ page }) => {
 test('a milestone is celebrated once, as it is crossed', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  await createStreak(page, { name: 'Walk', kind: 'build', quick: true, startAt: new Date(Date.now() - DAY + 2 * 60_000) });
+  await createStreak(page, { name: 'Walk', kind: 'build', quick: true, startAt: new Date(Date.now() - 3 * DAY + 2 * 60_000) });
   await expect(page.locator('.toast', { hasText: 'Still on.' })).toHaveCount(0);
   // Step through time; one big jump would also expire the toast before it can be seen.
-  const toast = page.locator('.toast', { hasText: '1 day. Still on.' });
+  const toast = page.locator('.toast', { hasText: '3 days. Still on.' });
   for (let i = 0; i < 40 && !(await toast.count()); i++) await page.clock.fastForward(5_000);
   await expect(toast).toBeVisible();
   await expect(toast.getByRole('button', { name: 'Share' })).toBeVisible();
