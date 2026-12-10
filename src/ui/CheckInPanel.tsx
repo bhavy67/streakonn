@@ -1,10 +1,10 @@
 import { format } from 'date-fns';
-import { checkInCopy, petAtRisk } from '../copy';
+import { checkInCopy, petAtRisk, petRests } from '../copy';
 import { checkIn, clearCheckIn, logAmount, restoreHabit, resumeHabit, slip } from '../data/actions';
 import { formatAmount, stepFor } from '../domain/amounts';
 import { AmountSheet } from '../screens/AmountSheet';
 import { MetaKey, setMeta } from '../data/meta';
-import { petLostBySlip } from '../domain/pets';
+import { PET_DAYS, carryOnSlip, petLostBySlip } from '../domain/pets';
 import { useState } from 'react';
 import { activeRun, displayName, openPause } from '../domain/streak';
 import { announce } from '../pets/moments';
@@ -98,21 +98,23 @@ export function CheckInPanel({ data, model, now, onSlip }: {
 function WeekReview({ data, runId, now }: { data: HabitData; runId: string; now: number }) {
   const active = activeRun(data.runs)!;
   const short = lastWeekShort(active, data.checkIns, data.habit.weeklyTarget!, now);
-  const atRisk = short ? petLostBySlip(data.habit, data.runs, short.endedAt, now) : undefined;
+  const gentle = useMeta<boolean>(MetaKey.gentlePets) === true;
+  const atRisk = short ? (gentle ? carryOnSlip(data.habit, data.runs, short.endedAt, now)?.pet : petLostBySlip(data.habit, data.runs, short.endedAt, now)) : undefined;
   const kept = useMeta<string>(short ? MetaKey.weekKept(runId, short.week) : 'none');
   if (!short || kept !== null) return null;
 
   const restart = async () => {
-    const lost = petLostBySlip(data.habit, data.runs, new Date(short.endedAt), Date.now());
-    await slip(data.habit.id, short.endedAt, `${short.done} of ${short.target} that week`);
+    const lost = gentle ? undefined : petLostBySlip(data.habit, data.runs, new Date(short.endedAt), Date.now());
+    const rested = gentle ? carryOnSlip(data.habit, data.runs, new Date(short.endedAt), Date.now())?.pet : undefined;
+    await slip(data.habit.id, short.endedAt, `${short.done} of ${short.target} that week`, new Date(), gentle);
     if (lost) announce({ kind: 'loss', pet: lost, habitName: displayName(data.habit) });
-    else showToast({ title: 'Back on.', body: 'This week is day one.' });
+    else showToast({ title: 'Back on.', body: rested ? `${rested.name} slept through it. Day ${rested.day} of ${PET_DAYS}.` : 'This week is day one.' });
   };
 
   return (
     <div className="week-review">
       <p>Last week: {short.done} of {short.target}. Keep the streak going?</p>
-      {atRisk && <p className="field-hint">{petAtRisk(atRisk)}</p>}
+      {atRisk && <p className="field-hint">{gentle ? petRests(atRisk) : petAtRisk(atRisk)}</p>}
       <div className="checkin-btns">
         <button className="btn" onClick={() => setMeta(MetaKey.weekKept(runId, short.week), 'kept')}>Keep going</button>
         <button className="btn btn-ghost" onClick={restart}>Start again</button>

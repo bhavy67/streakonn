@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ActionError, slip } from '../data/actions';
+import { MetaKey } from '../data/meta';
 import { DAY, headline } from '../domain/duration';
-import { petAtRisk } from '../copy';
-import { petLostBySlip } from '../domain/pets';
+import { petAtRisk, petRests } from '../copy';
+import { PET_DAYS, carryOnSlip, petLostBySlip } from '../domain/pets';
 import { activeRun, displayName, runDuration, streakStats, validateSlip } from '../domain/streak';
 import { announce } from '../pets/moments';
-import type { HabitData } from '../hooks/useData';
+import { useMeta, type HabitData } from '../hooks/useData';
 import { Sheet } from '../ui/Sheet';
 import { fromLocalInput, toLocalInput } from '../ui/time-input';
 import { showToast } from '../ui/toast';
@@ -30,7 +31,8 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
   const active = activeRun(data.runs);
   const stats = streakStats(data.runs, data.checkIns, now);
   const stretch = active && !atError ? runDuration({ ...active, endAt: at.toISOString() }, now) : stats.current;
-  const atRisk = atError ? undefined : petLostBySlip(data.habit, data.runs, at, now);
+  const gentle = useMeta<boolean>(MetaKey.gentlePets) === true;
+  const atRisk = atError ? undefined : (gentle ? carryOnSlip(data.habit, data.runs, at, now)?.pet : petLostBySlip(data.habit, data.runs, at, now));
   const bestBefore = Math.max(stretch, ...data.runs.filter((r) => r.endAt !== null).map((r) => runDuration(r, now)));
 
   const confirm = async () => {
@@ -38,8 +40,9 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
     try {
       // A time in the current minute means "now".
       const when = at.getTime() > Date.now() ? new Date() : at;
-      const lost = petLostBySlip(data.habit, data.runs, when, Date.now());
-      await slip(data.habit.id, when, note);
+      const lost = gentle ? undefined : petLostBySlip(data.habit, data.runs, when, Date.now());
+      const rested = gentle ? carryOnSlip(data.habit, data.runs, when, Date.now())?.pet : undefined;
+      await slip(data.habit.id, when, note, new Date(), gentle);
       onClose();
       // Best after the slip: the active run counts only up to the slip time.
       const prevBest = Math.max(0, ...data.runs.filter((r) => r.endAt !== null).map((r) => runDuration(r, now)));
@@ -48,7 +51,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
         : prevBest >= DAY ? `Your best is still ${headline(prevBest)}.`
         : 'Day one starts now.';
       if (lost) announce({ kind: 'loss', pet: lost, habitName: displayName(data.habit), note: ended >= DAY || prevBest >= DAY ? body : undefined });
-      else showToast({ title: 'Back on.', body });
+      else showToast({ title: 'Back on.', body: rested ? `${rested.name} slept through it. Day ${rested.day} of ${PET_DAYS}.` : body });
     } catch (err) {
       setError(err instanceof ActionError ? err.message : 'Something went wrong. Try again.');
       setBusy(false);
@@ -62,7 +65,7 @@ function SlipForm({ data, onClose }: { data: HabitData; onClose: () => void }) {
         {stretch >= DAY ? `Your ${headline(stretch)} ${stretch < 2 * DAY ? 'stays' : 'stay'} in your history.` : 'This stretch stays in your history.'}
         {bestBefore >= DAY && bestBefore > stretch && ` Your best is ${headline(bestBefore)}.`}
       </p>
-      {atRisk && <p className="sheet-text">{petAtRisk(atRisk)}</p>}
+      {atRisk && <p className="sheet-text">{gentle ? petRests(atRisk) : petAtRisk(atRisk)}</p>}
       <label className="field">
         <span className="label">When</span>
         <input type="datetime-local" value={atInput} max={toLocalInput(new Date(now))} min={active ? toLocalInput(new Date(active.startAt)) : undefined} onChange={(e) => setAtInput(e.target.value)} />

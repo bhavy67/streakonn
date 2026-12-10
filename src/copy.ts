@@ -38,6 +38,9 @@ export const quickPicks: { name: string; kind: HabitKind; goal?: Goal }[] = [
 /** Said before a slip, so nobody loses a pet by surprise. */
 export const petAtRisk = (pet: Pick<Pet, 'name' | 'day'>) => `${pet.name}, at day ${pet.day} of ${PET_DAYS}, will be gone.`;
 
+/** Gentle pets: said before a slip instead of petAtRisk. */
+export const petRests = (pet: Pick<Pet, 'name' | 'day'>) => `${pet.name} will sleep, and carry on from day ${pet.day} of ${PET_DAYS}.`;
+
 /** The two lines a pet's card shows: a big one and a small one. */
 export function petLines(pet: Pick<Pet, 'state' | 'day' | 'name' | 'mood'>, streak: string): { big: string; of?: string; small: string } {
   if (pet.mood === 'asleep') return { big: 'Asleep', small: `${pet.name} waits while you're paused` };

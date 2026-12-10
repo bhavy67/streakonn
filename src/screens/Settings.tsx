@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { eraseAll } from '../data/actions';
 import { exportBackup, type Backup } from '../data/backup';
 import { parseBackup, restoreBackup } from '../data/backup-import';
-import { MetaKey } from '../data/meta';
+import { MetaKey, setMeta } from '../data/meta';
 import { useMeta } from '../hooks/useData';
 import { useTheme, type ThemePref } from '../hooks/useTheme';
 import { readLock, setLockAfter } from '../lock/pin';
@@ -29,6 +29,7 @@ const lockAfterOptions = [
 export function Settings() {
   const [theme, setTheme] = useTheme();
   const lastExport = useMeta<string>(MetaKey.lastExportAt);
+  const gentle = useMeta<boolean>(MetaKey.gentlePets) === true;
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Backup | null>(null);
@@ -57,6 +58,19 @@ export function Settings() {
         <div className="seg" role="group" aria-label="Theme">
           {themes.map((t) => <button key={t.value} aria-pressed={theme === t.value} onClick={() => setTheme(t.value)}>{t.label}</button>)}
         </div>
+      </section>
+
+      <section className="group">
+        <span className="label">Pets</span>
+        <div className="seg" role="group" aria-label="When you slip">
+          <button aria-pressed={!gentle} onClick={() => setMeta(MetaKey.gentlePets, false)}>Pet is lost</button>
+          <button aria-pressed={gentle} onClick={() => setMeta(MetaKey.gentlePets, true)}>Gentle</button>
+        </div>
+        <p className="group-note">
+          {gentle
+            ? 'A slip never costs you a pet. It sleeps, then carries on from the day it reached. Your streak still starts again.'
+            : 'A slip before day 21 loses that pet. Pets you already set free are always safe.'}
+        </p>
       </section>
 
       <section className="group">

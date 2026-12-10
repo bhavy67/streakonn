@@ -122,3 +122,32 @@ test('pets: the egg hatches one day in, announced once', async ({ page }) => {
   await expect(hatch).toHaveCount(0);
   check();
 });
+
+test('pets: gentle mode puts the pet to sleep on a slip and it carries on', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/');
+  await createStreak(page, { name: 'Gym', quick: true, startAt: new Date(Date.now() - 10 * DAY - 60_000) });
+  const name = (await page.getByRole('button', { name: /^Rename / }).innerText()).trim();
+
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Gentle' }).click();
+  await expect(page.getByText(/A slip never costs you a pet/)).toBeVisible();
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await page.locator('.card', { hasText: 'Gym' }).click();
+
+  await page.locator('.btn-block', { hasText: /I slipped|I missed it|Start again/ }).last().click();
+  await expect(sheet(page)).toContainText(`${name} will sleep, and carry on from day 10 of 21.`);
+  await sheet(page).getByRole('button', { name: 'Start again' }).click();
+
+  await expect(page.locator('.toast', { hasText: `${name} slept through it. Day 10 of 21.` })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Meet the next egg' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Rename ${name}` })).toBeVisible();
+  await expect(page.getByText('Day 10').first()).toBeVisible();
+
+  // Nothing was lost, so the Meadow has no lost pet.
+  await page.getByRole('link', { name: 'Streaks' }).click();
+  await page.getByRole('link', { name: 'Meadow' }).click();
+  await expect(page.getByText(/is gone|lost/i)).toHaveCount(0);
+  check();
+});

@@ -7,6 +7,8 @@ export const MetaKey = {
   backupNudgeSnoozedUntil: 'backupNudgeSnoozedUntil',
   /** ReminderSettings */
   reminders: 'reminders',
+  /** boolean: a slip puts a pet to sleep instead of losing it */
+  gentlePets: 'gentlePets',
   /** `milestoneSeen:<runId>` → highest milestone (days) already shown for that run */
   milestoneSeen: (runId: string) => `milestoneSeen:${runId}`,
   /** `petsSeen:<runId>` → how many releases of that run were already shown */

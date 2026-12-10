@@ -1,6 +1,7 @@
 import { subDays } from 'date-fns';
 import { cleanAmount, cleanGoal, statusFor } from '../domain/amounts';
 import { dateKeysBetween, toDateKey, type DateKey } from '../domain/dates';
+import { carryOnSlip } from '../domain/pets';
 import { activeRun, openPause, validateSlip, validateStart } from '../domain/streak';
 import type { CheckIn, Goal, Habit, HabitKind, PetSpecies, Run } from '../domain/types';
 import { db } from './db';
@@ -199,16 +200,18 @@ export async function clearCheckIn(habitId: string, date: DateKey): Promise<void
 }
 
 /** End the active run at `at` and start the next one from the same instant. */
-export async function slip(habitId: string, at: Date, note: string | undefined, now = new Date()): Promise<void> {
-  await db.transaction('rw', db.runs, async () => {
+export async function slip(habitId: string, at: Date, note: string | undefined, now = new Date(), gentle = false): Promise<void> {
+  await db.transaction('rw', db.runs, db.habits, async () => {
     const runs = await db.runs.where('habitId').equals(habitId).toArray();
     const err = validateSlip(runs, at, now.getTime());
     if (err) throw new ActionError(err);
     const active = activeRun(runs)!;
     const iso = at.toISOString();
     const trimmed = note?.trim();
-    await db.runs.update(active.id, { endAt: iso, ...(trimmed ? { note: trimmed } : {}) });
-    await db.runs.add({ id: uid(), habitId, startAt: iso, endAt: null });
+    const habit = gentle ? await db.habits.get(habitId) : undefined;
+    const kept = habit ? carryOnSlip(habit, runs, at, now.getTime()) : undefined;
+    await db.runs.update(active.id, { endAt: iso, ...(trimmed ? { note: trimmed } : {}), ...(kept ? { petKept: true } : {}) });
+    await db.runs.add({ id: uid(), habitId, startAt: iso, endAt: null, ...(kept ? { petCarry: kept.carry, petNames: { '1': kept.pet.name } } : {}) });
   });
 }
 

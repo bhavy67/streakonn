@@ -53,6 +53,10 @@ export interface Run {
   pauses?: Pause[];
   /** Names the user gave pets of this run, by chapter number ("1", "2", ...). */
   petNames?: Record<string, string>;
+  /** Gentle pets: ms of growth the pet already had when this run began. Under 21 days. */
+  petCarry?: number;
+  /** Gentle pets: this run ended, but its pet slept and carries on in the next run instead of being lost. */
+  petKept?: boolean;
 }
 
 /**

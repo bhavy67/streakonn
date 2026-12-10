@@ -6,6 +6,7 @@ import { parseBackup, restoreBackup } from './backup-import';
 import { db } from './db';
 import { addDays } from 'date-fns';
 import { toDateKey } from '../domain/dates';
+import { currentPet, meadowOf } from '../domain/pets';
 
 const now = new Date(2026, 11, 9, 12, 0); // 9 Dec 2026, local noon
 
@@ -293,5 +294,74 @@ describe('counts and amounts', () => {
     expect(parseBackup(JSON.stringify(v3)).ok).toBe(true);
     const bad = { ...v3, habits: [{ ...v3.habits[0], goal: { amount: 0, unit: 'x' } }] };
     expect(parseBackup(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe('gentle pets', () => {
+  const start = new Date(2026, 10, 25, 9, 0); // 14 days before `now`
+  const slipAt = new Date(2026, 11, 5, 9, 0); // after 10 days
+  const setup = async () => {
+    const id = await createHabit({ name: 'Gym', kind: 'build', startAt: start, backfill: false }, now);
+    await savePetNames([{ runId: (await db.runs.where('habitId').equals(id).first())!.id, chapter: 1, name: 'Fern' }]);
+    return id;
+  };
+  const load = async (id: string) => {
+    const habit = (await db.habits.get(id))!;
+    const runs = await db.runs.where('habitId').equals(id).toArray();
+    return { habit, runs };
+  };
+
+  it('classic: a slip loses the pet and the next run starts from an egg', async () => {
+    const id = await setup();
+    await slip(id, slipAt, undefined, now);
+    const { habit, runs } = await load(id);
+    expect(meadowOf(habit, runs, now.getTime()).lost).toHaveLength(1);
+    expect(currentPet(habit, runs, slipAt.getTime())?.day).toBe(0);
+  });
+
+  it('gentle: the pet sleeps through the slip and carries on with its name', async () => {
+    const id = await setup();
+    await slip(id, slipAt, undefined, slipAt, true);
+    const { habit, runs } = await load(id);
+    expect(meadowOf(habit, runs, now.getTime()).lost).toHaveLength(0);
+    const pet = currentPet(habit, runs, slipAt.getTime() + 3600_000)!;
+    expect(pet.name).toBe('Fern');
+    expect(pet.day).toBe(10);
+    // The streak itself still starts again.
+    expect(runs.filter((r) => r.endAt === null)[0]?.startAt).toBe(slipAt.toISOString());
+    // Four days later the pet is on day 14.
+    expect(currentPet(habit, runs, slipAt.getTime() + 4 * 86_400_000)?.day).toBe(14);
+  });
+
+  it('gentle: a slip before the egg hatched keeps nothing and loses nothing', async () => {
+    const id = await createHabit({ name: 'Gym', kind: 'build', startAt: new Date(2026, 11, 9, 8, 0), backfill: false }, now);
+    await slip(id, new Date(2026, 11, 9, 10, 0), undefined, now, true);
+    const { habit, runs } = await load(id);
+    expect(runs.some((r) => r.petCarry !== undefined || r.petKept)).toBe(false);
+    expect(meadowOf(habit, runs, now.getTime()).lost).toHaveLength(0);
+  });
+
+  it('gentle: carries across a second slip, and is released 21 days in all', async () => {
+    const id = await setup();
+    await slip(id, slipAt, undefined, slipAt, true);
+    const second = new Date(2026, 11, 8, 9, 0); // 3 days later: day 13
+    await slip(id, second, undefined, second, true);
+    const { habit, runs } = await load(id);
+    expect(currentPet(habit, runs, second.getTime())?.day).toBe(13);
+    const released = new Date(second.getTime() + 8 * 86_400_000);
+    expect(meadowOf(habit, runs, released.getTime()).released.map((p) => p.name)).toEqual(['Fern']);
+  });
+
+  it('survives a backup round trip', async () => {
+    const id = await setup();
+    await slip(id, slipAt, undefined, slipAt, true);
+    const parsed = parseBackup(JSON.stringify(await buildBackup()));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      await restoreBackup(parsed.backup);
+      const { runs } = await load(id);
+      expect(runs.some((r) => r.petKept)).toBe(true);
+      expect(runs.find((r) => r.petCarry !== undefined)?.petNames?.['1']).toBe('Fern');
+    }
   });
 });

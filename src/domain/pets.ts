@@ -30,6 +30,9 @@ export const STAGE_LABEL = ['Egg', 'Hatchling', 'Young', 'Grown-up', 'Released']
 export type PetState = 'growing' | 'released' | 'lost';
 export type PetMood = 'happy' | 'hungry' | 'asleep';
 
+/** How long this run's pet has been growing: the run's counted time, plus what it carried over (gentle pets). */
+export const petClock = (run: Run, now: number): number => runDuration(run, now) + (run.petCarry ?? 0);
+
 export interface Pet {
   /** Stable across renders: `${runId}:${chapter}` */
   key: string;
@@ -141,7 +144,7 @@ function make(habit: Habit, run: Run, chapter: number, state: PetState, day: num
  * A run that ended within a pet's first day lost no pet: the egg hadn't hatched.
  */
 export function petsOfRun(habit: Habit, run: Run, now: number, ctx: PetContext = {}): Pet[] {
-  const ms = runDuration(run, now);
+  const ms = petClock(run, now);
   const released = Math.floor(ms / (PET_DAYS * DAY));
   const out: Pet[] = [];
   for (let c = 1; c <= released; c++) out.push(make(habit, run, c, 'released', PET_DAYS, 1, 'happy'));
@@ -153,7 +156,7 @@ export function petsOfRun(habit: Habit, run: Run, now: number, ctx: PetContext =
     const asleep = Boolean(habit.archivedAt) || (run.pauses ?? []).some((p) => p.end === null);
     const mood: PetMood = asleep ? 'asleep' : ctx.fedToday === false && day >= 1 ? 'hungry' : 'happy';
     out.push(make(habit, run, chapter, 'growing', day, into / (PET_DAYS * DAY), mood));
-  } else if (day >= 1) {
+  } else if (day >= 1 && !run.petKept) {
     out.push(make(habit, run, chapter, 'lost', day, into / (PET_DAYS * DAY), 'happy'));
   }
   return out;
@@ -189,6 +192,27 @@ export function petLostBySlip(habit: Habit, runs: readonly Run[], at: Date, now:
   return petsOfRun(habit, { ...active, endAt: at.toISOString() }, now).find((p) => p.state === 'lost');
 }
 
+/** What a gentle slip keeps: the pet, and how much growth the next run starts with. */
+export interface Carry {
+  pet: Pet;
+  /** ms into the pet's 21 days. */
+  carry: number;
+}
+
+/**
+ * Gentle pets: a slip at `at` puts the growing pet to sleep instead of losing it.
+ * The next run starts with the pet's growth so far. Nothing if the egg hadn't hatched yet.
+ */
+export function carryOnSlip(habit: Habit, runs: readonly Run[], at: Date, now: number): Carry | undefined {
+  const active = runs.find((r) => r.endAt === null);
+  if (!active) return undefined;
+  const ended: Run = { ...active, endAt: at.toISOString() };
+  const pet = petsOfRun(habit, ended, now).find((p) => p.state === 'lost');
+  if (!pet) return undefined;
+  const ms = petClock(ended, now);
+  return { pet, carry: ms - Math.floor(ms / (PET_DAYS * DAY)) * PET_DAYS * DAY };
+}
+
 /** A hatching that is due to be shown, and the count to remember once it has been. */
 export interface HatchDue {
   pet?: Pet;
@@ -202,7 +226,7 @@ export interface HatchDue {
  */
 export function hatchDue(habit: Habit, run: Run, seen: number | undefined, now: number): HatchDue {
   if (run.endAt !== null || habit.archivedAt) return { mark: seen ?? 0 };
-  const ms = runDuration(run, now);
+  const ms = petClock(run, now);
   const chapters = Math.floor(ms / (PET_DAYS * DAY));
   const into = ms - chapters * PET_DAYS * DAY;
   const hatched = into >= DAY;
@@ -227,7 +251,7 @@ export interface ReleaseDue {
  */
 export function releaseDue(habit: Habit, run: Run, seen: number | undefined, now: number): ReleaseDue {
   if (run.endAt !== null || habit.archivedAt) return { mark: seen ?? 0 };
-  const ms = runDuration(run, now);
+  const ms = petClock(run, now);
   const count = Math.floor(ms / (PET_DAYS * DAY));
   if (count === 0) return { mark: seen ?? 0 };
   const latest = petsOfRun(habit, run, now).filter((p) => p.state === 'released').pop();

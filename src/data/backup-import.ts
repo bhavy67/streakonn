@@ -30,6 +30,8 @@ const BackupSchema = z.object({
     note: z.string().max(1000).optional(),
     pauses: z.array(z.object({ start: iso, end: iso.nullable() })).optional(),
     petNames: z.record(z.string().regex(/^\d{1,4}$/), z.string().min(1).max(24)).optional(),
+    petCarry: z.number().int().min(0).max(21 * 86_400_000).optional(),
+    petKept: z.boolean().optional(),
   })),
   checkIns: z.array(z.object({
     id: z.string().min(1),

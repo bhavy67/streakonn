@@ -245,3 +245,13 @@ A build habit can have a daily goal, such as 20 pages or 8 glasses. Quit habits 
 ### Hatching moment (v0.4.1)
 
 An egg hatches one day into each chapter: day 1 of a new streak, and day 1 after every release. A sheet says "{name} has hatched." once, tracked by the `hatchSeen:<runId>` meta key. A streak first seen already hatched (backdated, or from an imported backup) says nothing, so a new streak never opens with a sheet. The hatching sheet stands in for the day-1 milestone toast, so the two never stack.
+
+### Gentle pets (v0.5)
+
+A global setting, off by default (Settings, Pets: "Pet is lost" or "Gentle"). It changes only what a slip does to the pet. The streak still starts again.
+
+- In gentle mode a slip puts the growing pet to sleep. The ended run is marked `petKept`, and the new run starts with `petCarry`, the milliseconds of growth the pet had, and the pet's name in `petNames["1"]`. The pet's clock is the run's counted time plus `petCarry`, so it carries on from the same day and is released after 21 days of growth in all.
+- A slip before the egg hatched keeps nothing and loses nothing.
+- Nothing is rewritten when the setting changes. Each slip is decided when it happens, so pets already lost stay lost and pets already put to sleep stay kept.
+- The slip sheet says "{name} will sleep, and carry on from day N of 21." and afterwards a toast says "{name} slept through it." There is no loss sheet.
+- Backup schema version 5. Older files still import.
