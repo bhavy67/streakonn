@@ -245,11 +245,12 @@ describe('reminders', () => {
     expect(planReminders([{ ...d[0]!, checkIns: [] }], { ...on, milestones: false }, late)[0]!.at).toEqual(new Date(2026, 11, 10, 21, 0));
   });
 
-  it('schedules the next milestone at the moment it is crossed, with the name shown on Home', () => {
+  it('schedules the next milestone at the moment it is crossed, without naming the streak', () => {
     const start = new Date(now - 6.5 * DAY);
-    const d = [{ habit: habit('a', { private: true, alias: 'Focus' }), runs: [run('1', start.toISOString(), null)], checkIns: [] }];
+    const d = [{ habit: habit('a', { name: 'Secret', private: true, alias: 'Focus' }), runs: [run('1', start.toISOString(), null)], checkIns: [] }];
     const [m] = planReminders(d, { ...on, checkIn: false }, now);
-    expect(m).toMatchObject({ title: '7 days. Still on.', body: 'Focus', route: '/s/a' });
+    expect(m).toMatchObject({ title: '7 days. Still on.', body: 'Tap to see the streak.', route: '/s/a' });
+    expect(JSON.stringify(m)).not.toMatch(/Secret|Focus/);
     expect(m!.at.getTime()).toBe(start.getTime() + 7 * DAY);
   });
 

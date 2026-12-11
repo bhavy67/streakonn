@@ -89,7 +89,6 @@ Play requirements change. Check the current numbers (testers, days, target API) 
 
 ## Flags to decide
 
-- **Milestone notifications name the streak.** `docs/DESIGN.md` rule 10 says notifications never name a streak, but milestone notifications show the habit name unless it has a private name. The privacy policy describes the real behaviour. Either change the code to a generic line, or change the rule.
 - **"Porn" quick pick.** It is a legitimate use of a streak counter, but it may push the content rating up and attract a stricter review. Options: keep it, rename it, or drop it from the picker and leave custom names.
 - **Not tested on a real phone.** The debug build has not run on a device. Do the checklist in `docs/ANDROID.md` before uploading.
 - **INTERNET permission** is kept in the manifest. Removing it is possible since nothing is fetched, but it has not been tested.

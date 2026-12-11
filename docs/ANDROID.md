@@ -21,7 +21,7 @@ npm run android:debug                         # android/app/build/outputs/apk/de
 
 `npm run android:debug` builds the website, copies it into the app (`cap sync`) and runs Gradle. Install the APK with `adb install -r app-debug.apk`, or send the file to a phone and open it (allow "install unknown apps" once).
 
-The version name is the version in `package.json`. The version code is `major*10000 + minor*100 + patch` (0.6.1 is 601), so every release is higher than the last.
+The version name is the version in `package.json`. The version code is `major*10000 + minor*100 + patch` (0.6.2 is 602), so every release is higher than the last.
 
 ## Release build for Google Play
 

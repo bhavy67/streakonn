@@ -32,7 +32,7 @@ interface Habit {
   weeklyTarget?: number;     // build only: 1–6 times a week; absent = every day
   goal?: { amount: number; unit: string }; // build only: whole 1–10000 and a unit of up to 16 characters; absent = yes or no
   archivedAt?: string;       // archived: hidden from Home and paused
-  private?: boolean;         // show alias (or "Private") on Home and in notifications
+  private?: boolean;         // show alias (or "Private") on Home
   alias?: string;
   pet?: 'chick' | 'frog' | 'mochi' | 'sprout' | 'bunny' | 'bear' | 'turtle' | 'penguin';  // companion species; absent = picked from the id, always one of the first four
 }
@@ -117,7 +117,7 @@ Invariants:
 - **Archive** hides a streak from Home and pauses it. Archived streaks are listed under a folded "Archived" line at the bottom of Home. **Restore** puts it back at the bottom of Home and resumes the pause archiving started (a pause from before archiving stays).
 
 ### 4.8 Privacy (v1.1)
-- **Private name**: a streak can show an alias (or "Private") on Home, in the archived list and in milestone notifications. The real name shows only on the streak's own screen and in the edit form.
+- **Private name**: a streak can show an alias (or "Private") on Home, and in the archived list. The real name shows only on the streak's own screen and in the edit form.
 - **App lock**: an optional 4-digit PIN asked for when the app opens and when it comes back from the background after a chosen time (at once, 1 minute, 5 minutes). Setting a PIN asks twice; changing or turning it off asks for the current one.
 - The PIN is stored only as a salted PBKDF2-SHA256 hash (200,000 iterations) in localStorage, so the lock screen shows before any data loads. Five wrong tries in a row wait 30 seconds.
 - A forgotten PIN can't be recovered: "Forgot your PIN?" offers to erase all data on the device, after which a backup can be imported.
@@ -142,7 +142,7 @@ A screen reached from Home's top bar, plus a section on each streak's screen.
 - Delivered as local notifications through Capacitor in the Android app. Nothing is sent from a server. On the website the section only explains that reminders come with the Android app: the web can't fire a notification at a set time without a push server (Notification Triggers never shipped), and StreakOnn has no server.
 - The plan is a pure function (`src/domain/reminders.ts`), re-run on every data or settings change, which cancels and replaces everything scheduled:
   - Check-in reminders for the next 14 days at the chosen time. Today's is skipped once every running streak has an answer (done or rest). The text never names a streak: "2 streaks are waiting for today's answer."
-  - One notification per running streak at the exact moment it crosses its next milestone, titled "30 days. Still on." with the name shown on Home (so private streaks stay private).
+  - One notification per running streak at the exact moment it crosses its next milestone, titled "30 days. Still on." with the body "Tap to see the streak." It never names the streak, so nothing shows on a lock screen.
   - Paused and archived streaks get none.
 - Tapping a notification opens Home (check-in) or the streak (milestone).
 - If the app isn't opened for 14 days, check-in reminders stop. That's deliberate: no endless nagging of someone who has stopped using the app.

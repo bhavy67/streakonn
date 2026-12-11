@@ -2,7 +2,7 @@ import { addDays, startOfDay } from 'date-fns';
 import { toDateKey } from './dates';
 import { DAY, splitDuration } from './duration';
 import { milestoneLabel, nextMilestone } from './milestones';
-import { activeRun, displayName, openPause, runDuration } from './streak';
+import { activeRun, openPause, runDuration } from './streak';
 import type { CheckIn, Habit, Run } from './types';
 
 export interface ReminderSettings {
@@ -73,7 +73,7 @@ export function planReminders(
         id: MILESTONE_ID + i,
         at: new Date(now + next * DAY - kept),
         title: `${milestoneLabel(next)}. Still on.`,
-        body: displayName(d.habit),
+        body: 'Tap to see the streak.',
         route: `/s/${d.habit.id}`,
       });
     });
